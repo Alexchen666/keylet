@@ -15,7 +15,7 @@ Written in Swift with Apple frameworks only. No dependencies, no telemetry.
 | `11:00 edinburgh`, `9am sf to taipei` | Time zone conversion |
 | `100 usd`, `50 eur gbp` | Currency conversion, to TWD unless you name another |
 
-**Clipboard history** (`ctrl+cmd+v`): the latest 100 text items from the last 7 days, both adjustable. Type to filter; Return pastes; `ctrl+x` deletes the selected item.
+**Clipboard history** (`ctrl+cmd+v`): the latest 100 text items from the last 7 days, both adjustable. Type to filter; Return pastes; `ctrl+x` deletes the selected item, and `ctrl+shift+x` clears everything.
 
 **Window hotkeys** (`fn+ctrl+` arrows, `1`-`4`, `f`, `c`, `r`): halves, corners, fill, centre, and a reasonable size.
 

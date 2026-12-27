@@ -1,13 +1,13 @@
 import AppKit
 
 final class KeyPanel: NSPanel {
-    var onControlX: (() -> Void)?
+    var onControlX: ((_ shift: Bool) -> Void)?
     override var canBecomeKey: Bool { true }
 
     override func sendEvent(_ event: NSEvent) {
-        if event.type == .keyDown, event.keyCode == 7,   // X
-           event.modifierFlags.intersection([.control, .command, .option, .shift]) == .control {
-            if !event.isARepeat { onControlX?() }   // holding it down must not empty the list
+        let mods = event.modifierFlags.intersection([.control, .command, .option, .shift])
+        if event.type == .keyDown, event.keyCode == 7, mods == .control || mods == [.control, .shift] {   // X
+            if !event.isARepeat { onControlX?(mods.contains(.shift)) }   // holding it down must not empty the list
             return
         }
         super.sendEvent(event)
@@ -87,7 +87,7 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         panel.hidesOnDeactivate = false   // panels default to true, and we are never the active app
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.delegate = self
-        panel.onControlX = { [weak self] in self?.deleteSelected() }
+        panel.onControlX = { [weak self] shift in shift ? self?.clearClipboard() : self?.deleteSelected() }
         index.refresh()
     }
 
@@ -199,6 +199,13 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         default: return false
         }
         return true
+    }
+
+    /// Clipboard only. Clears everything, not just what the filter shows.
+    private func clearClipboard() {
+        guard mode == .clipboard else { return }
+        clipboard.clear()
+        refresh()
     }
 
     /// Clipboard only. The next entry takes the selection.

@@ -1,7 +1,17 @@
 import AppKit
 
 final class KeyPanel: NSPanel {
+    var onControlX: (() -> Void)?
     override var canBecomeKey: Bool { true }
+
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown, event.keyCode == 7,   // X
+           event.modifierFlags.intersection([.control, .command, .option, .shift]) == .control {
+            if !event.isARepeat { onControlX?() }   // holding it down must not empty the list
+            return
+        }
+        super.sendEvent(event)
+    }
 }
 
 /// One line of the result list. Clicking it does the same as Return.
@@ -77,6 +87,7 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         panel.hidesOnDeactivate = false   // panels default to true, and we are never the active app
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.delegate = self
+        panel.onControlX = { [weak self] in self?.deleteSelected() }
         index.refresh()
     }
 
@@ -188,6 +199,14 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         default: return false
         }
         return true
+    }
+
+    /// Clipboard only. The next entry takes the selection.
+    private func deleteSelected() {
+        guard items.indices.contains(selected), case .clip(let clip) = items[selected] else { return }
+        clipboard.remove(clip)
+        items.remove(at: selected)
+        move(0)
     }
 
     private func move(_ step: Int) {

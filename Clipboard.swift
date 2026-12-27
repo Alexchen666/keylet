@@ -50,6 +50,11 @@ final class Clipboard {
         }
     }
 
+    func remove(_ clip: Clip) {
+        history.remove(clip)
+        save()
+    }
+
     func clear() {
         history.clear()
         let dir = self.dir

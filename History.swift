@@ -50,6 +50,8 @@ struct ClipHistory {
 
     mutating func clear() { clips = [] }
 
+    mutating func remove(_ clip: Clip) { clips.removeAll { $0.text == clip.text } }
+
     /// Drops items over either limit. Returns true if any went.
     mutating func prune(now: Date) -> Bool {
         let before = clips.count

@@ -120,6 +120,12 @@ check("clearing empties it but keeps the limits", [limited.clips.count, limited.
 for i in 0..<101 { _ = limited.add("n\(i)", now: winter) }
 check("adding respects the limit", limited.clips.count, 100)
 
+var removing = ClipHistory(["a", "b", "c"].map { Clip(text: $0, date: winter) })
+removing.remove(Clip(text: "b", date: winter))
+check("removing one entry leaves the rest in order", removing.clips.map { $0.text }, ["a", "c"])
+removing.remove(Clip(text: "gone", date: winter))
+check("removing a missing entry does nothing", removing.clips.count, 2)
+
 let plain = "public.utf8-plain-text"
 check("plain text is accepted", ClipHistory.accepts([plain]), true)
 check("text with a picture of itself is accepted (Excel)", ClipHistory.accepts(["com.microsoft.x", plain, "public.png"]), true)

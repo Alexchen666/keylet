@@ -21,6 +21,14 @@ enum Apps {
         }
     }
 
+    /// Started from a terminal (build.sh, or `open`), we inherit its variables and pass them to every app we open.
+    /// Some apps then act as command-line tools and quit at once. Keep only what a normal login gives an app.
+    static func dropTerminalEnvironment() {
+        let keep: Set = ["HOME", "USER", "LOGNAME", "PATH", "SHELL", "TMPDIR", "SSH_AUTH_SOCK", "COMMAND_MODE",
+                         "__CF_USER_TEXT_ENCODING", "__CFBundleIdentifier", "XPC_FLAGS", "XPC_SERVICE_NAME"]
+        for name in ProcessInfo.processInfo.environment.keys where !keep.contains(name) { unsetenv(name) }
+    }
+
     static func open(_ url: URL) {
         NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
     }

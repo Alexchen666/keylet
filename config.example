@@ -9,6 +9,9 @@ clipboard ctrl+cmd+v
 app cmd+e = Finder
 app cmd+i = System Settings
 
+# Type this in the palette to list the app first.
+alias t = Terminal
+
 # left right top bottom topleft topright bottomleft bottomright fill center reasonable
 window fn+ctrl+left = left
 window fn+ctrl+right = right

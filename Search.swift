@@ -23,11 +23,11 @@ enum PaletteItem: Equatable {
 
 enum Search {
     /// What can be shown at once. Definitions are looked up separately, off the main thread.
-    static func items(_ query: String, apps list: [AppEntry], uses: [String: Int], rates: Rates? = nil) -> [PaletteItem] {
+    static func items(_ query: String, apps list: [AppEntry], uses: [String: Int], aliases: [String: String] = [:], rates: Rates? = nil) -> [PaletteItem] {
         var answers = Converter.answers(query)
         if answers.isEmpty, let a = rates?.answer(query) { answers = [a] }
         if !answers.isEmpty { return answers.map { .answer(text: $0.text, copy: $0.copy) } }
-        return apps(query, in: list, uses: uses).map { .app($0) }
+        return apps(query, in: list, uses: uses, aliases: aliases).map { .app($0) }
     }
 
     static func wantsDefinition(_ query: String, items: [PaletteItem]) -> Bool {
@@ -35,8 +35,8 @@ enum Search {
         return !fold(query).isEmpty
     }
 
-    /// Best kind of match first, then most used, then names starting with the query, then alphabetical.
-    static func apps(_ query: String, in apps: [AppEntry], uses: [String: Int], limit: Int = 5) -> [AppEntry] {
+    /// An app whose alias (folded name -> path) is exactly the query, then the best kind of match first, then most used, then names starting with the query, then alphabetical.
+    static func apps(_ query: String, in apps: [AppEntry], uses: [String: Int], aliases: [String: String] = [:], limit: Int = 5) -> [AppEntry] {
         let q = fold(query)
         if q.isEmpty { return [] }
         let ranked = apps.map { app in
@@ -49,7 +49,8 @@ enum Search {
                 if a.leads != b.leads { return a.leads }
                 return a.app.title.localizedStandardCompare(b.app.title) == .orderedAscending
             }
-        return ranked.prefix(limit).map { $0.app }
+        let aliased = apps.filter { $0.path == aliases[q] }
+        return Array((aliased + ranked.map { $0.app }.filter { !aliased.contains($0) }).prefix(limit))
     }
 
     static func fold(_ s: String) -> String {

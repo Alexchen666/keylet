@@ -46,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func reload() {
         Hotkeys.clear()
         Converter.cities = Converter.builtInCities
+        palette?.aliases = [:]
         guard let text = try? String(contentsOf: configURL, encoding: .utf8) else {
             warn(["Can't read \(configURL.path)"]); return
         }
@@ -74,6 +75,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "app":
             guard let url = Apps.find(value) else { return "no app called \(value)" }
             return Hotkeys.add(key) { Apps.toggle(url) } ? nil : "\(key) is invalid or already taken"
+        case "alias":
+            guard let url = Apps.find(value) else { return "no app called \(value)" }
+            palette?.aliases[Search.fold(key)] = url.path
+            return nil
         case "window":
             guard Layout.frame(value, in: .zero) != nil else { return "no layout called \(value)" }
             return Hotkeys.add(key) { Windows.apply(value) } ? nil : "\(key) is invalid or already taken"

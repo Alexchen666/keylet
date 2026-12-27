@@ -47,7 +47,17 @@ check("start of the name breaks ties", Search.apps("s", in: trucks, uses: [:]).m
 check("but most-used still wins", Search.apps("s", in: trucks, uses: ["/Applications/American Truck Simulator.app": 1]).first?.title, "American Truck Simulator")
 check("result limit", Search.apps("s", in: sample, uses: [:], limit: 2).count, 2)
 
+func alias(_ q: String, limit: Int = 5) -> [String] {
+    Search.apps(q, in: sample, uses: ["/Applications/Safari.app": 9], aliases: ["s": "/Applications/Keynote.app", "x": "/Applications/Gone.app"], limit: limit).map { $0.title }
+}
+check("an alias comes first, even with no match and less use", Array(alias("S").prefix(2)), ["Keynote", "Safari"])
+check("an alias counts towards the limit", alias("s", limit: 2), ["Keynote", "Safari"])
+check("an aliased app is listed once", Search.apps("k", in: sample, uses: [:], aliases: ["k": "/Applications/Keynote.app"]).filter { $0.title == "Keynote" }.count, 1)
+check("an alias must match in full", alias("sa").first, "Safari")
+check("an alias to a missing app is skipped", alias("x"), [])
+
 // MARK: what the palette shows
+check("the palette uses aliases", Search.items("s", apps: sample, uses: [:], aliases: ["s": "/Applications/Keynote.app"]).first, .app(sample[7]))
 check("a conversion shows only answers", Search.items("5 mi", apps: sample, uses: [:]), [.answer(text: "8.04672 km", copy: "8.04672")])
 check("other text shows apps", Search.items("saf", apps: sample, uses: [:]), [.app(sample[2])])
 check("text wants a definition", Search.wantsDefinition("saf", items: [.app(sample[2])]), true)

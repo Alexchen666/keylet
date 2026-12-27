@@ -37,6 +37,7 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
                                  styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
     private let background = NSVisualEffectView()
     private let field = NSTextField()
+    var aliases: [String: String] = [:]   // from the config
     private let index = AppIndex()
     private let rates = RateStore()
     private let clipboard: Clipboard
@@ -77,7 +78,7 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     func toggle(_ newMode: Mode) {
         if panel.isVisible, mode == newMode { close(); return }
         mode = newMode
-        field.placeholderString = mode == .search ? "App, word, 5 mi, 100 usd, 11:00 edinburgh" : "Clipboard history"
+        field.placeholderString = mode == .search ? "Type Something" : "Clipboard history"
         index.refresh()   // picks up newly installed apps for next time
         rates.refresh()
         let mouse = NSEvent.mouseLocation
@@ -106,7 +107,7 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
             render()
             return
         }
-        items = Search.items(query, apps: index.apps, uses: index.uses, rates: rates.rates)
+        items = Search.items(query, apps: index.apps, uses: index.uses, aliases: aliases, rates: rates.rates)
         render()
         guard Search.wantsDefinition(query, items: items) else { return }
         let word = query.trimmingCharacters(in: .whitespaces)

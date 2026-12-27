@@ -22,7 +22,7 @@ final class AppIndex {
         Apps.open(URL(fileURLWithPath: app.path))
     }
 
-    nonisolated static func scan() -> [AppEntry] {
+    nonisolated private static func scan() -> [AppEntry] {
         let fm = FileManager.default
         var paths = ["/System/Library/CoreServices/Finder.app"]
         for dir in ["/Applications", "/System/Applications", NSHomeDirectory() + "/Applications",

@@ -1,7 +1,5 @@
 import AppKit
-import ApplicationServices
 
-/// Press once to show an app, press again to hide it.
 @MainActor
 enum Apps {
     static func find(_ name: String) -> URL? {
@@ -12,6 +10,7 @@ enum Apps {
             .first { FileManager.default.fileExists(atPath: $0.path) }
     }
 
+    /// Press once to show an app, press again to hide it.
     static func toggle(_ url: URL) {
         let id = Bundle(url: url)?.bundleIdentifier
         if let front = NSWorkspace.shared.frontmostApplication, id != nil, front.bundleIdentifier == id {
@@ -36,13 +35,9 @@ enum Apps {
 
 @MainActor
 enum Windows {
-    static func askForPermission() {
-        let key = "AXTrustedCheckOptionPrompt"
-        _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
-    }
-
     static func apply(_ name: String) {
-        guard AXIsProcessTrusted() else { askForPermission(); return }
+        // Asks for permission if we don't have it yet.
+        guard AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary) else { return }
         guard let app = NSWorkspace.shared.frontmostApplication else { return }
         let ax = AXUIElementCreateApplication(app.processIdentifier)
         var ref: CFTypeRef?

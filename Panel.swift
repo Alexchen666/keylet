@@ -85,7 +85,7 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         panel.backgroundColor = .clear
         panel.hasShadow = true
         panel.level = .floating
-        panel.hidesOnDeactivate = false   // panels default to true, and we are never the active app
+        panel.hidesOnDeactivate = false   // panels default to true, and we are rarely the active app
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.delegate = self
         panel.onControlX = { [weak self] shift in shift ? self?.clearClipboard() : self?.deleteSelected() }

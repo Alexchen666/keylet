@@ -1,5 +1,5 @@
-import AppKit
 import Carbon.HIToolbox
+import Foundation
 
 /// System-wide hotkeys. macOS hands these to us before the front app sees them,
 /// which is why they win over in-app shortcuts.
@@ -36,12 +36,10 @@ enum Hotkeys {
             var id = EventHotKeyID()
             GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
                               nil, MemoryLayout<EventHotKeyID>.size, nil, &id)
-            Hotkeys.fire(id.id)
+            Hotkeys.actions[id.id]?()
             return noErr
         }, 1, &spec, nil, nil)
     }
-
-    private static func fire(_ id: UInt32) { actions[id]?() }
 
     static func parse(_ combo: String) -> (UInt32, UInt32)? {
         var mods = 0

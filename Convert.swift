@@ -125,7 +125,7 @@ enum Converter {
               let n = Double(q[r].replacingOccurrences(of: ",", with: "")) else { return [] }
         let words = q[r.upperBound...].split(separator: " ").map(String.init)
         if words.isEmpty { return [] }
-        for i in stride(from: 1, to: words.count, by: 1) {
+        for i in 1..<words.count {
             guard let a = lookup(Array(words[..<i])) else { continue }
             var rest = Array(words[i...])
             if rest.count > 1, ["in", "to", "as", "=", "->"].contains(rest[0].lowercased()) { rest.removeFirst() }
@@ -161,7 +161,7 @@ enum Converter {
 
     // MARK: time zones
 
-    static func zone(_ name: String) -> TimeZone? {
+    private static func zone(_ name: String) -> TimeZone? {
         let n = name.trimmingCharacters(in: .whitespaces)
         if n.isEmpty { return nil }
         if let id = cities[n] { return TimeZone(identifier: id) }

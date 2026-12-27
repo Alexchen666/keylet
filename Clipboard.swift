@@ -8,14 +8,12 @@ final class Clipboard {
     private let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Keylet")
     private let disk = DispatchQueue(label: "keylet.clipboard", qos: .utility)
     private var seen = NSPasteboard.general.changeCount
-    private var timer: Timer?
 
     init() {
         history = ClipHistory(ClipFile.load(from: dir))
         let t = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.tick() } }
         t.tolerance = 0.1
         RunLoop.main.add(t, forMode: .common)
-        timer = t
     }
 
     var limits: ClipLimits {

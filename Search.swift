@@ -47,7 +47,8 @@ enum Search {
         return !fold(query).isEmpty
     }
 
-    /// An app whose alias (folded name -> path) is exactly the query, then the best kind of match first, then most used, then names starting with the query, then alphabetical.
+    /// Order: the app with exactly this alias (folded alias -> path), best kind of match, most used,
+    /// names starting with the query, alphabetical.
     static func apps(_ query: String, in apps: [AppEntry], uses: [String: Int], aliases: [String: String] = [:], limit: Int = 5) -> [AppEntry] {
         let q = fold(query)
         if q.isEmpty { return [] }

@@ -1,0 +1,24 @@
+# After editing: menu bar icon > Reload Config. No rebuild needed.
+# Keys: ctrl, opt, cmd, shift + a letter, digit, arrow, space, return, tab...
+
+convert ctrl+opt+space
+
+# Press to show, press again to hide. Use the name shown in Applications.
+app ctrl+opt+t = Terminal
+app ctrl+opt+s = Safari
+app ctrl+opt+n = Notes
+
+# left right top bottom topleft topright bottomleft bottomright fill center
+window ctrl+opt+left = left
+window ctrl+opt+right = right
+window ctrl+opt+up = top
+window ctrl+opt+down = bottom
+window ctrl+opt+1 = topleft
+window ctrl+opt+2 = topright
+window ctrl+opt+3 = bottomleft
+window ctrl+opt+4 = bottomright
+window ctrl+opt+f = fill
+window ctrl+opt+c = center
+
+# Extra cities for time conversion
+city leeds = Europe/London

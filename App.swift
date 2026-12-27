@@ -55,7 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// kind key = value, e.g. "app ctrl+opt+t = Terminal". Returns an error message, or nil.
     private func handle(_ line: String) -> String? {
         guard let sp = line.firstIndex(of: " "), let eq = line.range(of: " = ") , sp < eq.lowerBound else {
-            // "convert ctrl+opt+space" has no value.
+            // "convert cmd+space" has no value.
             let w = line.split(separator: " ").map(String.init)
             guard w.count == 2, w[0] == "convert" else { return "expected: kind keys = value" }
             return Hotkeys.add(w[1]) { [weak self] in self?.palette?.toggle() } ? nil : "\(w[1]) is invalid or already taken"
@@ -68,7 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let url = Apps.find(value) else { return "no app called \(value)" }
             return Hotkeys.add(key) { Apps.toggle(url) } ? nil : "\(key) is invalid or already taken"
         case "window":
-            guard Windows.layouts[value] != nil else { return "no layout called \(value)" }
+            guard Layout.frame(value, in: .zero) != nil else { return "no layout called \(value)" }
             return Hotkeys.add(key) { Windows.apply(value) } ? nil : "\(key) is invalid or already taken"
         case "city":
             guard TimeZone(identifier: value) != nil else { return "no time zone called \(value)" }

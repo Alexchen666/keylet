@@ -1,24 +1,25 @@
 # After editing: menu bar icon > Reload Config. No rebuild needed.
-# Keys: ctrl, opt, cmd, shift + a letter, digit, arrow, space, return, tab...
+# Keys: fn, ctrl, opt, cmd, shift + a letter, digit, arrow, space, return, tab...
 
 # Opens the palette: apps, dictionary, conversions
-convert ctrl+opt+space
+convert cmd+space
 
 # Press to show, press again to hide. Use the name shown in Applications.
 app cmd+e = Finder
 app cmd+i = System Settings
 
-# left right top bottom topleft topright bottomleft bottomright fill center
-window ctrl+opt+left = left
-window ctrl+opt+right = right
-window ctrl+opt+up = top
-window ctrl+opt+down = bottom
-window ctrl+opt+1 = topleft
-window ctrl+opt+2 = topright
-window ctrl+opt+3 = bottomleft
-window ctrl+opt+4 = bottomright
-window ctrl+opt+f = fill
-window ctrl+opt+c = center
+# left right top bottom topleft topright bottomleft bottomright fill center reasonable
+window fn+ctrl+left = left
+window fn+ctrl+right = right
+window fn+ctrl+up = top
+window fn+ctrl+down = bottom
+window fn+ctrl+1 = topleft
+window fn+ctrl+2 = topright
+window fn+ctrl+3 = bottomleft
+window fn+ctrl+4 = bottomright
+window fn+ctrl+f = fill
+window fn+ctrl+c = center
+window fn+ctrl+r = reasonable
 
 # Extra cities for time conversion
 city leeds = Europe/London

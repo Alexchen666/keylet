@@ -28,15 +28,6 @@ enum Apps {
 
 @MainActor
 enum Windows {
-    // x, y, width, height as fractions of the usable screen; y runs downwards.
-    static let layouts: [String: CGRect] = [
-        "left": CGRect(x: 0, y: 0, width: 0.5, height: 1), "right": CGRect(x: 0.5, y: 0, width: 0.5, height: 1),
-        "top": CGRect(x: 0, y: 0, width: 1, height: 0.5), "bottom": CGRect(x: 0, y: 0.5, width: 1, height: 0.5),
-        "topleft": CGRect(x: 0, y: 0, width: 0.5, height: 0.5), "topright": CGRect(x: 0.5, y: 0, width: 0.5, height: 0.5),
-        "bottomleft": CGRect(x: 0, y: 0.5, width: 0.5, height: 0.5), "bottomright": CGRect(x: 0.5, y: 0.5, width: 0.5, height: 0.5),
-        "fill": CGRect(x: 0, y: 0, width: 1, height: 1), "center": CGRect(x: 0.15, y: 0.1, width: 0.7, height: 0.8),
-    ]
-
     static func askForPermission() {
         let key = "AXTrustedCheckOptionPrompt"
         _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
@@ -44,7 +35,7 @@ enum Windows {
 
     static func apply(_ name: String) {
         guard AXIsProcessTrusted() else { askForPermission(); return }
-        guard let f = layouts[name], let app = NSWorkspace.shared.frontmostApplication else { return }
+        guard let app = NSWorkspace.shared.frontmostApplication else { return }
         let ax = AXUIElementCreateApplication(app.processIdentifier)
         var ref: CFTypeRef?
         guard AXUIElementCopyAttributeValue(ax, kAXFocusedWindowAttribute as CFString, &ref) == .success,
@@ -61,9 +52,8 @@ enum Windows {
             return i.isNull ? 0 : i.width * i.height
         }
         let screen = NSScreen.screens.max { overlap($0) < overlap($1) } ?? primary
-        let v = flipped(screen.visibleFrame)
-        var pos = CGPoint(x: v.minX + v.width * f.minX, y: v.minY + v.height * f.minY)
-        var size = CGSize(width: v.width * f.width, height: v.height * f.height)
+        guard let target = Layout.frame(name, in: flipped(screen.visibleFrame)) else { return }
+        var pos = target.origin, size = target.size
         guard let p = AXValueCreate(.cgPoint, &pos), let s = AXValueCreate(.cgSize, &size) else { return }
         // Size, move, size again: some apps clamp the first resize to the old position.
         AXUIElementSetAttributeValue(win, kAXSizeAttribute as CFString, s)

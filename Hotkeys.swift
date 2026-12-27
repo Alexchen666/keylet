@@ -43,7 +43,7 @@ enum Hotkeys {
 
     private static func fire(_ id: UInt32) { actions[id]?() }
 
-    private static func parse(_ combo: String) -> (UInt32, UInt32)? {
+    static func parse(_ combo: String) -> (UInt32, UInt32)? {
         var mods = 0
         var code: Int?
         for part in combo.lowercased().split(separator: "+").map({ $0.trimmingCharacters(in: .whitespaces) }) {
@@ -52,12 +52,18 @@ enum Hotkeys {
             case "ctrl", "control": mods |= controlKey
             case "opt", "option", "alt": mods |= optionKey
             case "shift": mods |= shiftKey
+            case "fn", "globe": mods |= kEventKeyModifierFnMask
             default:
                 guard code == nil, let c = keys[part] else { return nil }
                 code = c
             }
         }
-        guard let c = code, mods != 0 else { return nil }
+        guard var c = code, mods != 0 else { return nil }
+        // Keyboards send fn+arrow as Home, End, Page Up or Page Down, with fn already implied.
+        if mods & kEventKeyModifierFnMask != 0, let nav = [123: 115, 124: 119, 126: 116, 125: 121][c] {
+            c = nav
+            mods &= ~kEventKeyModifierFnMask
+        }
         return (UInt32(c), UInt32(mods))
     }
 

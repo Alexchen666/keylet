@@ -1,3 +1,4 @@
+import Carbon.HIToolbox
 import Foundation
 
 var failures = 0, count = 0
@@ -52,6 +53,23 @@ check("other text shows apps", Search.items("saf", apps: sample, uses: [:]), [.a
 check("text wants a definition", Search.wantsDefinition("saf", items: [.app(sample[2])]), true)
 check("a conversion doesn't", Search.wantsDefinition("5 mi", items: [.answer(text: "", copy: "")]), false)
 check("blank text doesn't", Search.wantsDefinition(" ", items: []), false)
+
+// MARK: hotkeys and window layouts
+func keys(_ combo: String) -> [Int]? { Hotkeys.parse(combo).map { [Int($0.0), Int($0.1)] } }
+check("cmd+space", keys("cmd+space"), [kVK_Space, cmdKey])
+check("fn is its own modifier", keys("fn+ctrl+c"), [kVK_ANSI_C, controlKey | kEventKeyModifierFnMask])
+check("fn+left is Home on a real keyboard", keys("fn+ctrl+left"), [kVK_Home, controlKey])
+check("fn+right is End", keys("fn+ctrl+right"), [kVK_End, controlKey])
+check("fn+up is Page Up", keys("fn+ctrl+up"), [kVK_PageUp, controlKey])
+check("fn+down is Page Down", keys("fn+ctrl+down"), [kVK_PageDown, controlKey])
+check("arrows without fn are unchanged", keys("ctrl+opt+left"), [kVK_LeftArrow, controlKey | optionKey])
+check("a key needs a modifier", keys("c"), nil)
+
+let small = CGRect(x: 0, y: 30, width: 1000, height: 800), big = CGRect(x: 100, y: 0, width: 3025, height: 1900)
+check("right half", Layout.frame("right", in: small), CGRect(x: 500, y: 30, width: 500, height: 800))
+check("reasonable is 60%, centred", Layout.frame("reasonable", in: small), CGRect(x: 200, y: 190, width: 600, height: 480))
+check("reasonable stops at 1025 x 900", Layout.frame("reasonable", in: big), CGRect(x: 1100, y: 500, width: 1025, height: 900))
+check("unknown layout", Layout.frame("sideways", in: small), nil)
 
 print("\(count - failures)/\(count) passed")
 exit(failures == 0 ? 0 : 1)

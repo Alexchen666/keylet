@@ -31,20 +31,25 @@ final class RowView: NSView {
 /// One text field and a short result list. Arrows select, Return acts, Escape closes.
 @MainActor
 final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
-    private static let width: CGFloat = 520, fieldHeight: CGFloat = 60
+    enum Mode { case search, clipboard }
+    private static let width: CGFloat = 520, fieldHeight: CGFloat = 60, maxRows = 9
     private let panel = KeyPanel(contentRect: NSRect(x: 0, y: 0, width: width, height: fieldHeight),
                                  styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
     private let background = NSVisualEffectView()
     private let field = NSTextField()
     private let index = AppIndex()
+    private let clipboard: Clipboard
+    private var mode = Mode.search
     private var rows: [RowView] = []
     private var items: [PaletteItem] = []
     private var selected = 0
+    private var offset = 0   // first visible row
     private var top: CGFloat = 0
     private let lookups = DispatchQueue(label: "keylet.dictionary", qos: .userInitiated)
     private var lookup: DispatchWorkItem?
 
-    override init() {
+    init(clipboard: Clipboard) {
+        self.clipboard = clipboard
         super.init()
         background.material = .popover
         background.state = .active
@@ -55,7 +60,6 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         field.drawsBackground = false
         field.focusRingType = .none
         field.font = .systemFont(ofSize: 22)
-        field.placeholderString = "App, word, 5 mi, 11:00 edinburgh"
         field.delegate = self
         background.addSubview(field)
         panel.contentView = background
@@ -69,8 +73,10 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         index.refresh()
     }
 
-    func toggle() {
-        if panel.isVisible { close(); return }
+    func toggle(_ newMode: Mode) {
+        if panel.isVisible, mode == newMode { close(); return }
+        mode = newMode
+        field.placeholderString = mode == .search ? "App, word, 5 mi, 11:00 edinburgh" : "Clipboard history"
         index.refresh()   // picks up newly installed apps for next time
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
@@ -91,17 +97,21 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
 
     private func refresh() {
         let query = field.stringValue
-        items = Search.items(query, apps: index.apps, uses: index.uses)
-        selected = 0
-        render()
-
         lookup?.cancel()
+        selected = 0
+        if mode == .clipboard {
+            items = (clipboard.blocked ? [.clipboardBlocked] : []) + clipboard.history.matching(query).map { .clip($0) }
+            render()
+            return
+        }
+        items = Search.items(query, apps: index.apps, uses: index.uses)
+        render()
         guard Search.wantsDefinition(query, items: items) else { return }
         let word = query.trimmingCharacters(in: .whitespaces)
         let work = DispatchWorkItem { [weak self] in
             guard let text = Definitions.find(word) else { return }
             DispatchQueue.main.async {
-                guard let self = self, self.panel.isVisible, self.field.stringValue == query else { return }
+                guard let self = self, self.panel.isVisible, self.mode == .search, self.field.stringValue == query else { return }
                 self.items.append(.definition(word: word, text: text))   // last, so the selection never shifts
                 self.render()
             }
@@ -112,16 +122,19 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
 
     private func render() {
         rows.forEach { $0.removeFromSuperview() }
-        let heights = items.map { item -> CGFloat in if case .definition = item { return 92 } else { return 34 } }
+        offset = max(0, min(offset, selected), selected - Self.maxRows + 1)
+        let visible = offset..<min(offset + Self.maxRows, items.count)
+        let heights = items[visible].map { item -> CGFloat in if case .definition = item { return 92 } else { return 34 } }
         let height = Self.fieldHeight + heights.reduce(0, +) + (items.isEmpty ? 0 : 10)
         panel.setFrame(NSRect(x: panel.frame.minX, y: top - height, width: Self.width, height: height), display: true)
         panel.invalidateShadow()
         field.frame = NSRect(x: 18, y: height - 46, width: Self.width - 36, height: 32)
         var y = height - Self.fieldHeight
-        rows = items.indices.map { i in
-            y -= heights[i]
-            let frame = NSRect(x: 8, y: y, width: Self.width - 16, height: heights[i])
-            return RowView(frame: frame, text: Self.label(items[i]), lines: heights[i] > 34 ? 5 : 1, selected: i == selected) { [weak self] in
+        rows = visible.map { i in
+            let h = heights[i - offset]
+            y -= h
+            let frame = NSRect(x: 8, y: y, width: Self.width - 16, height: h)
+            return RowView(frame: frame, text: Self.label(items[i]), lines: h > 34 ? 5 : 1, selected: i == selected) { [weak self] in
                 self?.act(i)
             }
         }
@@ -134,6 +147,8 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         case .answer(let t, _): (size, text) = (16, t)
         case .app(let a): (size, text) = (16, a.title)
         case .definition(_, let t): (size, text) = (12, t)
+        case .clip(let c): (size, text) = (14, c.text.prefix(200).split(whereSeparator: \.isWhitespace).joined(separator: " "))
+        case .clipboardBlocked: (size, text) = (14, "Paused: allow Keylet to paste from other apps in Settings")
         }
         return NSAttributedString(string: text, attributes: [.font: NSFont.systemFont(ofSize: size), .foregroundColor: NSColor.labelColor])
     }
@@ -143,11 +158,12 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         let item = items[i]
         close()
         switch item {
-        case .answer(_, let copy):
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(copy, forType: .string)
+        case .answer(_, let copy): Clipboard.copy(copy)
         case .app(let app): index.open(app)
         case .definition(let word, _): Definitions.open(word)
+        case .clip(let clip): Clipboard.paste(clip.text)
+        case .clipboardBlocked:
+            if let u = URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension") { NSWorkspace.shared.open(u) }
         }
     }
 

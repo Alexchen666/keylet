@@ -71,5 +71,45 @@ check("reasonable is 60%, centred", Layout.frame("reasonable", in: small), CGRec
 check("reasonable stops at 1025 x 900", Layout.frame("reasonable", in: big), CGRect(x: 1100, y: 500, width: 1025, height: 900))
 check("unknown layout", Layout.frame("sideways", in: small), nil)
 
+// MARK: clipboard history
+let day: TimeInterval = 86400
+var clips = ClipHistory()
+for (i, t) in ["one", "two", "three", "one"].enumerated() { _ = clips.add(t, now: winter + Double(i)) }
+check("newest first, and a repeat moves to the top", clips.clips.map { $0.text }, ["one", "three", "two"])
+check("a repeat gets the new date", clips.clips.first?.date, winter + 3)
+check("blank text is ignored", clips.add(" \n", now: winter), false)
+check("huge text is ignored", clips.add(String(repeating: "x", count: 1_000_001), now: winter), false)
+check("text is kept exactly", { var h = ClipHistory(); _ = h.add("  a\n", now: winter); return h.clips.first?.text ?? "" }(), "  a\n")
+check("filter ignores case and accents", { var h = ClipHistory(); _ = h.add("Café 台北", now: winter); _ = h.add("tea", now: winter); return h.matching("CAFE").map { $0.text } }(), ["Café 台北"])
+check("no filter shows everything", clips.matching("").count, 3)
+for i in 0..<250 { _ = clips.add("item \(i)", now: winter + 10) }
+check("only the latest 200 are kept", [clips.clips.count, clips.clips.firstIndex { $0.text == "item 50" } ?? -1], [200, 199])
+var old = ClipHistory([Clip(text: "new", date: winter - 29 * day), Clip(text: "old", date: winter - 31 * day)])
+check("prune reports a change", old.prune(now: winter), true)
+check("items over 30 days old go", old.clips.map { $0.text }, ["new"])
+check("nothing left to prune", old.prune(now: winter), false)
+
+let plain = "public.utf8-plain-text"
+check("plain text is accepted", ClipHistory.accepts([plain]), true)
+check("text with a picture of itself is accepted (Excel)", ClipHistory.accepts(["com.microsoft.x", plain, "public.png"]), true)
+check("images are ignored", ClipHistory.accepts(["public.tiff", plain]), false)
+check("files are ignored", ClipHistory.accepts(["public.file-url", plain]), false)
+check("passwords are ignored", ClipHistory.accepts([plain, "org.nspasteboard.ConcealedType"]), false)
+check("transient items are ignored", ClipHistory.accepts([plain, "org.nspasteboard.TransientType"]), false)
+check("no text at all", ClipHistory.accepts(["public.html"]), false)
+
+let dir = FileManager.default.temporaryDirectory.appendingPathComponent("keylet-test-\(UUID().uuidString)")
+let file = dir.appendingPathComponent("clipboard.json").path
+check("no file yet", ClipFile.load(from: dir), [])
+try? ClipFile.save([Clip(text: "first", date: winter)], in: dir)
+try? ClipFile.save([Clip(text: "私 \"q\"", date: winter)], in: dir)
+check("saved and loaded", ClipFile.load(from: dir), [Clip(text: "私 \"q\"", date: winter)])
+check("only I can read the file", (try? FileManager.default.attributesOfItem(atPath: file))?[.posixPermissions] as? Int, 0o600)
+check("no temporary file is left", try? FileManager.default.contentsOfDirectory(atPath: dir.path), ["clipboard.json"])
+check("excluded from backups", try? dir.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true)
+ClipFile.clear(in: dir)
+check("clear removes the file", FileManager.default.fileExists(atPath: file), false)
+try? FileManager.default.removeItem(at: dir)
+
 print("\(count - failures)/\(count) passed")
 exit(failures == 0 ? 0 : 1)

@@ -3,6 +3,7 @@
 
 # Opens the palette: apps, dictionary, conversions
 convert cmd+space
+clipboard ctrl+cmd+v
 
 # Press to show, press again to hide. Use the name shown in Applications.
 app cmd+e = Finder

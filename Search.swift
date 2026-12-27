@@ -17,6 +17,8 @@ enum PaletteItem: Equatable {
     case answer(text: String, copy: String)
     case app(AppEntry)
     case definition(word: String, text: String)
+    case clip(Clip)
+    case clipboardBlocked
 }
 
 enum Search {

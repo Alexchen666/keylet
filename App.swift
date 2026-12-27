@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var status: NSStatusItem?
     private let clipboard = Clipboard()
     private var palette: Palette?
+    private var limits = ClipLimits()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         palette = Palette(clipboard: clipboard)
@@ -47,6 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Hotkeys.clear()
         Converter.cities = Converter.builtInCities
         palette?.aliases = [:]
+        limits = ClipLimits()
         guard let text = try? String(contentsOf: configURL, encoding: .utf8) else {
             warn(["Can't read \(configURL.path)"]); return
         }
@@ -56,6 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if line.isEmpty || line.hasPrefix("#") { continue }
             if let e = handle(line) { problems.append("Line \(i + 1): \(e)") }
         }
+        clipboard.limits = limits
         if !problems.isEmpty { warn(problems) }
     }
 
@@ -79,6 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let url = Apps.find(value) else { return "no app called \(value)" }
             palette?.aliases[Search.fold(key)] = url.path
             return nil
+        case "history": return limits.set(key, to: value)
         case "window":
             guard Layout.frame(value, in: .zero) != nil else { return "no layout called \(value)" }
             return Hotkeys.add(key) { Windows.apply(value) } ? nil : "\(key) is invalid or already taken"

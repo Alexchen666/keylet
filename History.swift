@@ -19,7 +19,22 @@ struct Clip: Codable, Equatable {
     }
 }
 
+/// Config: "history items = 100" and "history days = 7".
+struct ClipLimits: Equatable {
+    var items = 200, days = 30
+
+    /// Returns an error message, or nil.
+    mutating func set(_ name: String, to value: String) -> String? {
+        let settings: [String: (WritableKeyPath<ClipLimits, Int>, Int)] = ["items": (\.items, 1000), "days": (\.days, 365)]
+        guard let (path, most) = settings[name] else { return "no history setting called \(name)" }
+        guard let n = Int(value), (1...most).contains(n) else { return "history \(name) must be a whole number from 1 to \(most)" }
+        self[keyPath: path] = n
+        return nil
+    }
+}
+
 struct ClipHistory {
+    var limits = ClipLimits()
     private(set) var clips: [Clip]   // newest first
 
     init(_ clips: [Clip] = []) { self.clips = clips }
@@ -29,14 +44,17 @@ struct ClipHistory {
         if text.utf8.count > 1_000_000 || text.allSatisfy(\.isWhitespace) { return false }
         clips.removeAll { $0.text == text }
         clips.insert(Clip(text: text, date: now), at: 0)
-        clips = Array(clips.prefix(200))
+        clips = Array(clips.prefix(limits.items))
         return true
     }
 
-    /// Drops items older than 30 days. Returns true if any went.
+    mutating func clear() { clips = [] }
+
+    /// Drops items over either limit. Returns true if any went.
     mutating func prune(now: Date) -> Bool {
         let before = clips.count
-        clips.removeAll { now.timeIntervalSince($0.date) > 30 * 86400 }
+        clips.removeAll { now.timeIntervalSince($0.date) > Double(limits.days) * 86400 }
+        clips = Array(clips.prefix(limits.items))
         return clips.count != before
     }
 

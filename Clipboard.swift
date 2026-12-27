@@ -18,6 +18,11 @@ final class Clipboard {
         timer = t
     }
 
+    var limits: ClipLimits {
+        get { history.limits }
+        set { history.limits = newValue }   // the next tick trims to fit
+    }
+
     /// True when macOS would ask at every read, or refuse. We then stop reading instead of nagging.
     /// Before the first request the state is .default: reading once makes macOS ask and lists us in Settings.
     var blocked: Bool {
@@ -46,7 +51,7 @@ final class Clipboard {
     }
 
     func clear() {
-        history = ClipHistory()
+        history.clear()
         let dir = self.dir
         disk.sync { ClipFile.clear(in: dir) }   // after any save still in progress
     }

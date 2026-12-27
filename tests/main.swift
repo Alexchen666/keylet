@@ -99,6 +99,27 @@ check("prune reports a change", old.prune(now: winter), true)
 check("items over 30 days old go", old.clips.map { $0.text }, ["new"])
 check("nothing left to prune", old.prune(now: winter), false)
 
+var limits = ClipLimits()
+check("limits without config lines", limits, ClipLimits(items: 200, days: 30))
+check("set items", limits.set("items", to: "100"), nil)
+check("set days", limits.set("days", to: "7"), nil)
+check("both are set", limits, ClipLimits(items: 100, days: 7))
+for bad in ["0", "-1", "1001", "7 days", ""] { check("items rejects '\(bad)'", limits.set("items", to: bad), "history items must be a whole number from 1 to 1000") }
+check("days has its own maximum", limits.set("days", to: "366"), "history days must be a whole number from 1 to 365")
+check("unknown setting", limits.set("weeks", to: "1"), "no history setting called weeks")
+check("a bad value changes nothing", limits, ClipLimits(items: 100, days: 7))
+var limited = ClipHistory((0..<150).map { Clip(text: "\($0)", date: winter - Double($0) * day / 10) })
+limited.limits = ClipLimits(items: 100, days: 30)
+check("a lower item limit trims what's there", [limited.prune(now: winter) ? 1 : 0, limited.clips.count], [1, 100])
+limited.limits = ClipLimits(items: 100, days: 7)
+_ = limited.prune(now: winter)
+check("so does a lower day limit", limited.clips.count, 71)
+check("the newest are kept", limited.clips.first?.text, "0")
+limited.clear()
+check("clearing empties it but keeps the limits", [limited.clips.count, limited.limits.items, limited.limits.days], [0, 100, 7])
+for i in 0..<101 { _ = limited.add("n\(i)", now: winter) }
+check("adding respects the limit", limited.clips.count, 100)
+
 let plain = "public.utf8-plain-text"
 check("plain text is accepted", ClipHistory.accepts([plain]), true)
 check("text with a picture of itself is accepted (Excel)", ClipHistory.accepts(["com.microsoft.x", plain, "public.png"]), true)

@@ -5,6 +5,10 @@
 convert cmd+space
 clipboard ctrl+cmd+v
 
+# Clipboard history: older or extra items are deleted for good.
+history items = 100
+history days = 7
+
 # Press to show, press again to hide. Use the name shown in Applications.
 app cmd+e = Finder
 app cmd+i = System Settings

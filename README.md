@@ -15,7 +15,7 @@ Written in Swift with Apple frameworks only. No dependencies, no telemetry.
 | `11:00 edinburgh`, `9am sf to taipei` | Time zone conversion |
 | `100 usd`, `50 eur gbp` | Currency conversion, to TWD unless you name another |
 
-**Clipboard history** (`ctrl+cmd+v`): the latest 200 text items from the last 30 days. Type to filter; Return pastes.
+**Clipboard history** (`ctrl+cmd+v`): the latest 100 text items from the last 7 days, both adjustable. Type to filter; Return pastes.
 
 **Window hotkeys** (`fn+ctrl+` arrows, `1`-`4`, `f`, `c`, `r`): halves, corners, fill, centre, and a reasonable size.
 
@@ -55,11 +55,14 @@ convert cmd+space
 clipboard ctrl+cmd+v
 app cmd+e = Finder
 alias t = Terminal
+history items = 100
+history days = 7
 window fn+ctrl+left = left
 city leeds = Europe/London
 ```
 
 `convert` is the palette's hotkey. An `alias` puts an app first when you type exactly that.
+Without the `history` lines, Keylet keeps 200 items for 30 days.
 
 ## Privacy
 

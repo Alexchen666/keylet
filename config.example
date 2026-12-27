@@ -4,9 +4,8 @@
 convert ctrl+opt+space
 
 # Press to show, press again to hide. Use the name shown in Applications.
-app ctrl+opt+t = Terminal
-app ctrl+opt+s = Safari
-app ctrl+opt+n = Notes
+app cmd+e = Finder
+app cmd+i = System Settings
 
 # left right top bottom topleft topright bottomleft bottomright fill center
 window ctrl+opt+left = left

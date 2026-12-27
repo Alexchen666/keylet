@@ -1,6 +1,7 @@
 # After editing: menu bar icon > Reload Config. No rebuild needed.
 # Keys: ctrl, opt, cmd, shift + a letter, digit, arrow, space, return, tab...
 
+# Opens the palette: apps, dictionary, conversions
 convert ctrl+opt+space
 
 # Press to show, press again to hide. Use the name shown in Applications.

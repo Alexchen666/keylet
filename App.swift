@@ -4,10 +4,10 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let configURL = URL(fileURLWithPath: NSHomeDirectory() + "/.config/keylet/config")
     private var status: NSStatusItem?
-    private var converter: ConvertPanel?
+    private var palette: Palette?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        converter = ConvertPanel()
+        palette = Palette()
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.title = "⌘"
         let menu = NSMenu()
@@ -17,7 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.menu = menu
         status = item
 
-        // Without an Edit menu, Cmd-V and friends do nothing in the converter.
+        // Without an Edit menu, Cmd-V and friends do nothing in the palette.
         let main = NSMenu(), holder = NSMenuItem(), edit = NSMenu(title: "Edit")
         edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
         edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
@@ -58,7 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // "convert ctrl+opt+space" has no value.
             let w = line.split(separator: " ").map(String.init)
             guard w.count == 2, w[0] == "convert" else { return "expected: kind keys = value" }
-            return Hotkeys.add(w[1]) { [weak self] in self?.converter?.toggle() } ? nil : "\(w[1]) is invalid or already taken"
+            return Hotkeys.add(w[1]) { [weak self] in self?.palette?.toggle() } ? nil : "\(w[1]) is invalid or already taken"
         }
         let kind = String(line[..<sp])
         let key = line[sp..<eq.lowerBound].trimmingCharacters(in: .whitespaces)

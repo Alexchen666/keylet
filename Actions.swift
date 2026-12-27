@@ -17,8 +17,12 @@ enum Apps {
         if let front = NSWorkspace.shared.frontmostApplication, id != nil, front.bundleIdentifier == id {
             front.hide()
         } else {
-            NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+            open(url)
         }
+    }
+
+    static func open(_ url: URL) {
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
     }
 }
 

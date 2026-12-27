@@ -14,7 +14,7 @@ struct AppEntry: Equatable {
 }
 
 enum PaletteItem: Equatable {
-    case answer(text: String, copy: String)
+    case answer(Answer)
     case app(AppEntry)
     case definition(word: String, text: String)
     case clip(Clip)
@@ -26,7 +26,7 @@ enum Search {
     static func items(_ query: String, apps list: [AppEntry], uses: [String: Int], aliases: [String: String] = [:], rates: Rates? = nil) -> [PaletteItem] {
         var answers = Converter.answers(query)
         if answers.isEmpty, let a = rates?.answer(query) { answers = [a] }
-        if !answers.isEmpty { return answers.map { .answer(text: $0.text, copy: $0.copy) } }
+        if !answers.isEmpty { return answers.map { .answer($0) } }
         return apps(query, in: list, uses: uses, aliases: aliases).map { .app($0) }
     }
 

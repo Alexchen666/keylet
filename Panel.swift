@@ -6,6 +6,7 @@ final class KeyPanel: NSPanel {
 
 /// One line of the result list. Clicking it does the same as Return.
 final class RowView: NSView {
+    let icon = NSImageView()
     private let onClick: () -> Void
 
     init(frame: NSRect, text: NSAttributedString, lines: Int, selected: Bool, onClick: @escaping () -> Void) {
@@ -19,7 +20,10 @@ final class RowView: NSView {
         label.attributedStringValue = text
         label.maximumNumberOfLines = lines
         label.cell?.truncatesLastVisibleLine = true
-        label.frame = bounds.insetBy(dx: 10, dy: 6)
+        icon.frame = NSRect(x: 10, y: frame.height - 27, width: 20, height: 20)
+        icon.contentTintColor = .secondaryLabelColor   // symbols only; app icons keep their colours
+        label.frame = NSRect(x: 38, y: 6, width: frame.width - 48, height: frame.height - 12)
+        addSubview(icon)
         addSubview(label)
     }
 
@@ -39,6 +43,7 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     private let field = NSTextField()
     var aliases: [String: String] = [:]   // from the config
     private let index = AppIndex()
+    private let icons = Icons()
     private let rates = RateStore()
     private let clipboard: Clipboard
     private var mode = Mode.search
@@ -137,9 +142,11 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
             let h = heights[i - offset]
             y -= h
             let frame = NSRect(x: 8, y: y, width: Self.width - 16, height: h)
-            return RowView(frame: frame, text: Self.label(items[i]), lines: h > 34 ? 5 : 1, selected: i == selected) { [weak self] in
+            let row = RowView(frame: frame, text: Self.label(items[i]), lines: h > 34 ? 5 : 1, selected: i == selected) { [weak self] in
                 self?.act(i)
             }
+            icons.show(items[i], in: row.icon)
+            return row
         }
         rows.forEach { background.addSubview($0) }
     }
@@ -147,7 +154,7 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     private static func label(_ item: PaletteItem) -> NSAttributedString {
         let size: CGFloat, text: String
         switch item {
-        case .answer(let t, _): (size, text) = (16, t)
+        case .answer(let a): (size, text) = (16, a.text)
         case .app(let a): (size, text) = (16, a.title)
         case .definition(_, let t): (size, text) = (12, t)
         case .clip(let c): (size, text) = (14, c.text.prefix(200).split(whereSeparator: \.isWhitespace).joined(separator: " "))
@@ -161,7 +168,7 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         let item = items[i]
         close()
         switch item {
-        case .answer(_, let copy): Clipboard.copy(copy)
+        case .answer(let a): Clipboard.copy(a.copy)
         case .app(let app): index.open(app)
         case .definition(let word, _): Definitions.open(word)
         case .clip(let clip): Clipboard.paste(clip.text)

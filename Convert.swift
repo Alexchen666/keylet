@@ -1,7 +1,11 @@
 import Foundation
 
 /// Pure conversion logic: no UI, no network.
-struct Answer { let text: String; let copy: String }
+struct Answer: Equatable {
+    enum Kind { case unit, time, currency }
+    let text: String, copy: String
+    var kind = Kind.unit
+}
 
 enum Converter {
     // name -> (dimension, factor to that dimension's base unit)
@@ -204,7 +208,7 @@ enum Converter {
             }
             let a = clock(from), b = clock(to)
             let shift = b.1 == a.1 ? "" : b.1 > a.1 ? " (next day)" : " (previous day)"
-            return Answer(text: "\(a.0) \(fromName) = \(b.0) \(toName)\(shift)", copy: b.0)
+            return Answer(text: "\(a.0) \(fromName) = \(b.0) \(toName)\(shift)", copy: b.0, kind: .time)
         }
 
         // "11:00 edinburgh to tokyo"

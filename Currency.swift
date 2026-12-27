@@ -23,7 +23,7 @@ struct Rates {
         let value = n / a.rate * b.rate
         let result = value >= 1 ? String(format: "%.2f", value) : Converter.format(value)
         let date = [a, b].filter { $0.quote != "USD" }.map { $0.date }.min() ?? a.date   // the older of the two
-        return Answer(text: "\(amount) \(from) = \(result) \(to) (rate from \(date))", copy: result)
+        return Answer(text: "\(amount) \(from) = \(result) \(to) (rate from \(date))", copy: result, kind: .currency)
     }
 
     /// At most one request a day.

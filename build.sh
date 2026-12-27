@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 command -v swiftc >/dev/null || { echo "Run this first: xcode-select --install"; exit 1; }
 APP="$HOME/Applications/Keylet.app"
 BIN="$(mktemp -d)/Keylet"
-swiftc -O -swift-version 5 Convert.swift Currency.swift RateStore.swift Search.swift History.swift Layout.swift AppIndex.swift Clipboard.swift Hotkeys.swift Actions.swift Panel.swift App.swift main.swift -o "$BIN"
+swiftc -O -swift-version 5 Convert.swift Currency.swift RateStore.swift Search.swift History.swift Layout.swift AppIndex.swift Clipboard.swift Hotkeys.swift Actions.swift Icons.swift Panel.swift App.swift main.swift -o "$BIN"
 mkdir -p "$APP/Contents/MacOS" "$HOME/.config/keylet"
 pkill -x Keylet || true
 cp "$BIN" "$APP/Contents/MacOS/Keylet"

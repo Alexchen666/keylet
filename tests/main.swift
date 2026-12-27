@@ -58,10 +58,10 @@ check("an alias to a missing app is skipped", alias("x"), [])
 
 // MARK: what the palette shows
 check("the palette uses aliases", Search.items("s", apps: sample, uses: [:], aliases: ["s": "/Applications/Keynote.app"]).first, .app(sample[7]))
-check("a conversion shows only answers", Search.items("5 mi", apps: sample, uses: [:]), [.answer(text: "8.04672 km", copy: "8.04672")])
+check("a conversion shows only answers", Search.items("5 mi", apps: sample, uses: [:]), [.answer(Answer(text: "8.04672 km", copy: "8.04672"))])
 check("other text shows apps", Search.items("saf", apps: sample, uses: [:]), [.app(sample[2])])
 check("text wants a definition", Search.wantsDefinition("saf", items: [.app(sample[2])]), true)
-check("a conversion doesn't", Search.wantsDefinition("5 mi", items: [.answer(text: "", copy: "")]), false)
+check("a conversion doesn't", Search.wantsDefinition("5 mi", items: [.answer(Answer(text: "", copy: ""))]), false)
 check("blank text doesn't", Search.wantsDefinition(" ", items: []), false)
 
 // MARK: hotkeys and window layouts
@@ -121,6 +121,13 @@ ClipFile.clear(in: dir)
 check("clear removes the file", FileManager.default.fileExists(atPath: file), false)
 try? FileManager.default.removeItem(at: dir)
 
+// MARK: what each entry is
+check("units", Converter.answers("5 mi").first?.kind, .unit)
+check("times", Converter.answers("11:00 edinburgh").first?.kind, .time)
+let withSource = Data(#"[{"text":"a","date":0,"source":"com.apple.Safari"}]"#.utf8)
+let resaved = (try? JSONDecoder().decode([Clip].self, from: withSource)).flatMap { try? JSONEncoder().encode($0) }
+check("the history file never records the app", resaved.map { String(decoding: $0, as: UTF8.self).contains("Safari") }, false)
+
 // MARK: currency
 func json(_ rows: String...) -> Data {
     Data("[\(rows.map { r in let p = r.split(separator: " "); return "{\"date\":\"\(p[0])\",\"base\":\"USD\",\"quote\":\"\(p[1])\",\"rate\":\(p[2])}" }.joined(separator: ","))]".utf8)
@@ -143,8 +150,8 @@ check("empty data is rejected", Rates(Data("[]".utf8)) == nil, true)
 check("never fetched", Rates.isDue(last: nil, now: winter), true)
 check("fetched 23 hours ago", Rates.isDue(last: winter - 23 * 3600, now: winter), false)
 check("fetched 25 hours ago", Rates.isDue(last: winter - 25 * 3600, now: winter), true)
-check("palette shows currency", Search.items("100 usd", apps: sample, uses: [:], rates: rates), [.answer(text: "100 USD = 3200.00 TWD (rate from 2026-12-27)", copy: "3200.00")])
-check("5 cup is cups, not Cuban pesos", Search.items("5 cup", apps: sample, uses: [:], rates: rates), [.answer(text: "1182.94 ml", copy: "1182.94")])
+check("palette shows currency", Search.items("100 usd", apps: sample, uses: [:], rates: rates), [.answer(Answer(text: "100 USD = 3200.00 TWD (rate from 2026-12-27)", copy: "3200.00", kind: .currency))])
+check("5 cup is cups, not Cuban pesos", Search.items("5 cup", apps: sample, uses: [:], rates: rates), [.answer(Answer(text: "1182.94 ml", copy: "1182.94"))])
 
 print("\(count - failures)/\(count) passed")
 exit(failures == 0 ? 0 : 1)

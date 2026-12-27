@@ -1,0 +1,81 @@
+# Keylet
+
+A small macOS menu bar app: one search palette, clipboard history, and hotkeys for apps and windows.
+Written in Swift with Apple frameworks only. No dependencies, no telemetry.
+
+## What it does
+
+**Palette** (`cmd+space`)
+
+| Type | Get |
+|---|---|
+| `saf`, `備忘錄` | Matching apps, by English or Chinese name. Return opens one. |
+| `ubiquitous` | A definition from your enabled macOS dictionaries, offline |
+| `5 mi`, `5 kg to lb`, `10 坪` | Unit conversion |
+| `11:00 edinburgh`, `9am sf to taipei` | Time zone conversion |
+| `100 usd`, `50 eur gbp` | Currency conversion, to TWD unless you name another |
+
+**Clipboard history** (`ctrl+cmd+v`): the latest 200 text items from the last 30 days. Type to filter; Return pastes.
+
+**Window hotkeys** (`fn+ctrl+` arrows, `1`-`4`, `f`, `c`, `r`): halves, corners, fill, centre, and a reasonable size.
+
+**App hotkeys**: press to show an app, press again to hide it.
+
+All hotkeys can be changed in the config.
+
+## Install
+
+You need Apple's Command Line Tools (`xcode-select --install`). Built and tested on macOS 27 only.
+
+```
+./build.sh
+```
+
+This builds `~/Applications/Keylet.app`, creates a config if you have none, and starts the app. Look for ⌘ in the menu bar.
+
+If Spotlight uses `cmd+space`, turn that shortcut off in System Settings > Keyboard > Keyboard Shortcuts, or choose another key in the config.
+
+### Permissions
+
+- **Accessibility**: to move windows and paste. Without it, choosing a clipboard item only copies it.
+- **Pasting from other apps**: macOS may ask about this. Clipboard history needs it to be always allowed.
+
+### Keep permissions after a rebuild
+
+By default the app is signed ad hoc, so macOS may forget its permissions at each rebuild. To avoid that, create a certificate once:
+Keychain Access > Certificate Assistant > Create a Certificate, named `Keylet Signing`, type Self-Signed Root, for Code Signing.
+`build.sh` then uses it automatically.
+
+## Config
+
+Edit `~/.config/keylet/config`, then choose Reload Config from the menu. See [config.example](config.example) for every option.
+
+```
+convert cmd+space
+clipboard ctrl+cmd+v
+app cmd+e = Finder
+alias t = Terminal
+window fn+ctrl+left = left
+city leeds = Europe/London
+```
+
+`convert` is the palette's hotkey. An `alias` puts an app first when you type exactly that.
+
+## Privacy
+
+- The only network request fetches exchange rates from [Frankfurter](https://frankfurter.dev), at most once a day. Nothing you type is sent.
+- Clipboard history is stored **unencrypted** in `~/Library/Application Support/Keylet/`, readable only by your user account and excluded from Time Machine.
+- Items that password managers mark as concealed or transient are never saved.
+- Clear Clipboard History in the menu deletes the history and its file.
+
+## Tests
+
+```
+./test.sh
+```
+
+This covers parsing, search ranking, clipboard history, currency and window geometry. The interface is tested by hand.
+
+## Licence
+
+[MIT](LICENSE)

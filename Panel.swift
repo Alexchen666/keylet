@@ -52,6 +52,7 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     private let background = NSVisualEffectView()
     private let field = NSTextField()
     var aliases: [String: String] = [:]   // from the config
+    var onCommand: ((Command) -> Void)?
     private let index = AppIndex()
     private let icons = Icons()
     private let rates = RateStore()
@@ -92,7 +93,10 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     }
 
     func toggle(_ newMode: Mode) {
-        if panel.isVisible, mode == newMode { close(); return }
+        if panel.isVisible, mode == newMode { close() } else { show(newMode) }
+    }
+
+    func show(_ newMode: Mode) {
         mode = newMode
         field.placeholderString = mode == .search ? "Type Something" : "Clipboard history"
         index.refresh()   // picks up newly installed apps for next time
@@ -105,6 +109,7 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         }
         field.stringValue = ""
         refresh()
+        NSApp.unhideWithoutActivation()
         panel.makeKeyAndOrderFront(nil)
         panel.makeFirstResponder(field)
     }
@@ -112,6 +117,7 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     private func close() {
         lookup?.cancel()
         panel.orderOut(nil)
+        if NSApp.isActive { NSApp.hide(nil) }   // opened from Finder: give the previous app its focus back
     }
 
     private func refresh() {
@@ -167,6 +173,7 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         switch item {
         case .answer(let a): (size, text) = (16, a.text)
         case .app(let a): (size, text) = (16, a.title)
+        case .command(let c): (size, text) = (16, c.rawValue)
         case .definition(_, let t): (size, text) = (12, t)
         case .clip(let c): (size, text) = (14, c.text.prefix(200).split(whereSeparator: \.isWhitespace).joined(separator: " "))
         case .clipboardBlocked: (size, text) = (14, "Paused: allow Keylet to paste from other apps in Settings")
@@ -181,6 +188,7 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         switch item {
         case .answer(let a): Clipboard.copy(a.copy)
         case .app(let app): index.open(app)
+        case .command(let c): onCommand?(c)
         case .definition(let word, _): Definitions.open(word)
         case .clip(let clip): Clipboard.paste(clip.text)
         case .clipboardBlocked:

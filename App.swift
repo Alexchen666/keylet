@@ -3,22 +3,19 @@ import AppKit
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let configURL = URL(fileURLWithPath: NSHomeDirectory() + "/.config/keylet/config")
-    private var status: NSStatusItem?
     private let clipboard = Clipboard()
     private var palette: Palette?
     private var limits = ClipLimits()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         palette = Palette(clipboard: clipboard)
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.title = "⌘"
-        let menu = NSMenu()
-        for (title, sel) in [("Edit Config", #selector(editConfig)), ("Reload Config", #selector(reload)),
-                             ("Clear Clipboard History", #selector(clearClipboard)), ("Quit Keylet", #selector(quit))] {
-            menu.addItem(withTitle: title, action: sel, keyEquivalent: "").target = self
+        palette?.onCommand = { [weak self] command in
+            switch command {
+            case .editConfig: self?.editConfig()
+            case .reloadConfig: self?.reload()
+            case .quit: NSApp.terminate(nil)
+            }
         }
-        item.menu = menu
-        status = item
 
         // Without an Edit menu, Cmd-V and friends do nothing in the palette.
         let main = NSMenu(), holder = NSMenuItem(), edit = NSMenu(title: "Edit")
@@ -35,16 +32,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) { clipboard.flush() }
 
-    @objc private func clearClipboard() { clipboard.clear() }
+    /// Opening Keylet while it runs shows the palette: the way back in if the config breaks its hotkey.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        palette?.show(.search)
+        return false
+    }
 
-    @objc private func quit() { NSApp.terminate(nil) }
-
-    @objc private func editConfig() {
+    private func editConfig() {
         let c = NSWorkspace.OpenConfiguration()
         NSWorkspace.shared.open([configURL], withApplicationAt: URL(fileURLWithPath: "/System/Applications/TextEdit.app"), configuration: c)
     }
 
-    @objc private func reload() {
+    private func reload() {
         Hotkeys.clear()
         Converter.cities = Converter.builtInCities
         palette?.aliases = [:]

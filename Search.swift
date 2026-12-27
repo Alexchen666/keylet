@@ -13,7 +13,13 @@ struct AppEntry: Equatable {
     }
 }
 
+/// Keylet's own actions, found by typing their names.
+enum Command: String, CaseIterable {
+    case editConfig = "Edit Config", reloadConfig = "Reload Config", quit = "Quit Keylet"
+}
+
 enum PaletteItem: Equatable {
+    case command(Command)
     case answer(Answer)
     case app(AppEntry)
     case definition(word: String, text: String)
@@ -27,7 +33,13 @@ enum Search {
         var answers = Converter.answers(query)
         if answers.isEmpty, let a = rates?.answer(query) { answers = [a] }
         if !answers.isEmpty { return answers.map { .answer($0) } }
-        return apps(query, in: list, uses: uses, aliases: aliases).map { .app($0) }
+        // Commands need two letters and a clear match, so they stay out of the way of apps.
+        let q = fold(query)
+        let commands = Command.allCases.map { AppEntry(path: $0.rawValue, title: $0.rawValue, names: [$0.rawValue]) }
+            .filter { q.count > 1 && score(q, $0.keys[0]) >= 3 }
+        return apps(query, in: list + commands, uses: uses, aliases: aliases).map { entry in
+            Command(rawValue: entry.path).map { .command($0) } ?? .app(entry)
+        }
     }
 
     static func wantsDefinition(_ query: String, items: [PaletteItem]) -> Bool {

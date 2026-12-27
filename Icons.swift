@@ -14,6 +14,12 @@ final class Icons {
             case .time: view.image = symbol("clock")
             case .currency: view.image = symbol("dollarsign.circle")
             }
+        case .command(let c):
+            switch c {
+            case .editConfig: view.image = symbol("gearshape")
+            case .reloadConfig: view.image = symbol("arrow.clockwise")
+            case .quit: view.image = symbol("power")
+            }
         case .app(let app): showApp(app.path, in: view)
         case .definition: showApp("/System/Applications/Dictionary.app", in: view)
         case .clip: view.image = symbol("doc.on.clipboard")

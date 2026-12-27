@@ -148,6 +148,14 @@ ClipFile.clear(in: dir)
 check("clear removes the file", FileManager.default.fileExists(atPath: file), false)
 try? FileManager.default.removeItem(at: dir)
 
+func typed(_ q: String, _ apps: [AppEntry] = sample) -> [PaletteItem] { Search.items(q, apps: apps, uses: [:]) }
+check("commands are found by name", ["edit", "reload config", "quit"].map { typed($0).first }, [.command(.editConfig), .command(.reloadConfig), .command(.quit)])
+check("or by a later word", typed("config"), [.command(.editConfig), .command(.reloadConfig)])
+check("one letter shows only apps", typed("q"), [])
+check("loose matches don't show commands", typed("qt"), [])
+let quick = entry("QuickTime Player")
+check("an equally good app comes before Quit", typed("qui", [quick]), [.app(quick), .command(.quit)])
+
 // MARK: what each entry is
 check("units", Converter.answers("5 mi").first?.kind, .unit)
 check("times", Converter.answers("11:00 edinburgh").first?.kind, .time)

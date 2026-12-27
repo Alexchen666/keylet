@@ -1,6 +1,6 @@
 # Keylet
 
-A small macOS menu bar app: one search palette, clipboard history, and hotkeys for apps and windows.
+A small macOS app that stays out of sight, with no Dock or menu bar icon: one search palette, clipboard history, and hotkeys for apps and windows.
 Written in Swift with Apple frameworks only. No dependencies, no telemetry.
 
 ## What it does
@@ -14,6 +14,7 @@ Written in Swift with Apple frameworks only. No dependencies, no telemetry.
 | `5 mi`, `5 kg to lb`, `10 坪` | Unit conversion |
 | `11:00 edinburgh`, `9am sf to taipei` | Time zone conversion |
 | `100 usd`, `50 eur gbp` | Currency conversion, to TWD unless you name another |
+| `edit config`, `reload config`, `quit keylet` | Keylet's own commands |
 
 **Clipboard history** (`ctrl+cmd+v`): the latest 100 text items from the last 7 days, both adjustable. Type to filter; Return pastes; `ctrl+x` deletes the selected item, and `ctrl+shift+x` clears everything.
 
@@ -31,7 +32,8 @@ You need Apple's Command Line Tools (`xcode-select --install`). Built and tested
 ./build.sh
 ```
 
-This builds `~/Applications/Keylet.app`, creates a config if you have none, and starts the app. Look for ⌘ in the menu bar.
+This builds `~/Applications/Keylet.app`, creates a config if you have none, and starts the app. Press `cmd+space` to use it.
+If the palette's hotkey ever stops working, open Keylet again from Finder to show the palette.
 
 If Spotlight uses `cmd+space`, turn that shortcut off in System Settings > Keyboard > Keyboard Shortcuts, or choose another key in the config.
 
@@ -48,7 +50,7 @@ Keychain Access > Certificate Assistant > Create a Certificate, named `Keylet Si
 
 ## Config
 
-Edit `~/.config/keylet/config`, then choose Reload Config from the menu. See [config.example](config.example) for every option.
+Edit `~/.config/keylet/config`, then type `reload config` in the palette. See [config.example](config.example) for every option.
 
 ```
 convert cmd+space
@@ -69,7 +71,7 @@ Without the `history` lines, Keylet keeps 200 items for 30 days.
 - The only network request fetches exchange rates from [Frankfurter](https://frankfurter.dev), at most once a day. Nothing you type is sent.
 - Clipboard history is stored **unencrypted** in `~/Library/Application Support/Keylet/`, readable only by your user account and excluded from Time Machine.
 - Items that password managers mark as concealed or transient are never saved.
-- Clear Clipboard History in the menu deletes the history and its file.
+- `ctrl+shift+x` in clipboard history deletes the history and its file.
 
 ## Tests
 

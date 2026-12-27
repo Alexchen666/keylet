@@ -1,4 +1,4 @@
-# After editing: menu bar icon > Reload Config. No rebuild needed.
+# After editing: type "reload config" in the palette. No rebuild needed.
 # Keys: fn, ctrl, opt, cmd, shift + a letter, digit, arrow, space, return, tab...
 
 # Opens the palette: apps, dictionary, conversions, currency

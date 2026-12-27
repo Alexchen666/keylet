@@ -27,4 +27,4 @@ security find-identity -p codesigning | grep "\"$IDENTITY\"" >/dev/null || { IDE
 codesign --force --sign "$IDENTITY" "$APP"
 [ -f "$HOME/.config/keylet/config" ] || cp config.example "$HOME/.config/keylet/config"
 open "$APP"
-echo "Keylet is running (look for the ⌘ icon in the menu bar)."
+echo "Keylet is running (press cmd+space, or the palette hotkey in your config)."

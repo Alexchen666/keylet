@@ -144,7 +144,7 @@ enum Converter {
         return Answer(text: "\(s) \(b.0)", copy: s)
     }
 
-    private static func format(_ v: Double) -> String {
+    static func format(_ v: Double) -> String {
         if v == 0 { return "0" }
         let digits = max(0, min(10, 5 - Int(floor(log10(abs(v))))))
         var s = String(format: "%.\(digits)f", v)

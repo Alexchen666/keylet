@@ -23,8 +23,9 @@ enum PaletteItem: Equatable {
 
 enum Search {
     /// What can be shown at once. Definitions are looked up separately, off the main thread.
-    static func items(_ query: String, apps list: [AppEntry], uses: [String: Int]) -> [PaletteItem] {
-        let answers = Converter.answers(query)
+    static func items(_ query: String, apps list: [AppEntry], uses: [String: Int], rates: Rates? = nil) -> [PaletteItem] {
+        var answers = Converter.answers(query)
+        if answers.isEmpty, let a = rates?.answer(query) { answers = [a] }
         if !answers.isEmpty { return answers.map { .answer(text: $0.text, copy: $0.copy) } }
         return apps(query, in: list, uses: uses).map { .app($0) }
     }

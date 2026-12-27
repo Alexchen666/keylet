@@ -111,5 +111,30 @@ ClipFile.clear(in: dir)
 check("clear removes the file", FileManager.default.fileExists(atPath: file), false)
 try? FileManager.default.removeItem(at: dir)
 
+// MARK: currency
+func json(_ rows: String...) -> Data {
+    Data("[\(rows.map { r in let p = r.split(separator: " "); return "{\"date\":\"\(p[0])\",\"base\":\"USD\",\"quote\":\"\(p[1])\",\"rate\":\(p[2])}" }.joined(separator: ","))]".utf8)
+}
+let rates = Rates(json("2026-12-28 USD 1.0", "2026-12-27 TWD 32", "2026-12-28 JPY 160", "2026-12-28 EUR 0.8", "2026-12-28 GBP 0.5", "2026-12-26 BTC 0.00001", "2026-12-27 CUP 24"))
+func money(_ q: String) -> String? { rates?.answer(q)?.text }
+check("to TWD by default", money("100 usd"), "100 USD = 3200.00 TWD (rate from 2026-12-27)")
+check("to a named currency", money("100 usd to jpy"), "100 USD = 16000.00 JPY (rate from 2026-12-28)")
+check("no 'to' needed, neither side USD", money("50 eur gbp"), "50 EUR = 31.25 GBP (rate from 2026-12-28)")
+check("shows the older of two dates", money("50 eur twd"), "50 EUR = 2000.00 TWD (rate from 2026-12-27)")
+check("TWD goes to USD by default", money("64 twd"), "64 TWD = 2.00 USD (rate from 2026-12-27)")
+check("commas, capitals, no space", money("1,000USD"), "1000 USD = 32000.00 TWD (rate from 2026-12-27)")
+check("half-typed 'to'", money("100 usd to"), "100 USD = 3200.00 TWD (rate from 2026-12-27)")
+check("small results keep their digits", money("5 usd btc"), "5 USD = 0.00005 BTC (rate from 2026-12-26)")
+check("copies just the number", rates?.answer("100 usd")?.copy, "3200.00")
+check("unknown currency", money("100 abc"), nil)
+check("no amount", money("usd"), nil)
+check("bad data is rejected", Rates(Data("{\"message\":\"oops\"}".utf8)) == nil, true)
+check("empty data is rejected", Rates(Data("[]".utf8)) == nil, true)
+check("never fetched", Rates.isDue(last: nil, now: winter), true)
+check("fetched 23 hours ago", Rates.isDue(last: winter - 23 * 3600, now: winter), false)
+check("fetched 25 hours ago", Rates.isDue(last: winter - 25 * 3600, now: winter), true)
+check("palette shows currency", Search.items("100 usd", apps: sample, uses: [:], rates: rates), [.answer(text: "100 USD = 3200.00 TWD (rate from 2026-12-27)", copy: "3200.00")])
+check("5 cup is cups, not Cuban pesos", Search.items("5 cup", apps: sample, uses: [:], rates: rates), [.answer(text: "1182.94 ml", copy: "1182.94")])
+
 print("\(count - failures)/\(count) passed")
 exit(failures == 0 ? 0 : 1)

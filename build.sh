@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 command -v swiftc >/dev/null || { echo "Run this first: xcode-select --install"; exit 1; }
 APP="$HOME/Applications/Keylet.app"
 BIN="$(mktemp -d)/Keylet"
-swiftc -O -swift-version 5 Convert.swift Search.swift History.swift Layout.swift AppIndex.swift Clipboard.swift Hotkeys.swift Actions.swift Panel.swift App.swift main.swift -o "$BIN"
+swiftc -O -swift-version 5 Convert.swift Currency.swift RateStore.swift Search.swift History.swift Layout.swift AppIndex.swift Clipboard.swift Hotkeys.swift Actions.swift Panel.swift App.swift main.swift -o "$BIN"
 mkdir -p "$APP/Contents/MacOS" "$HOME/.config/keylet"
 pkill -x Keylet || true
 cp "$BIN" "$APP/Contents/MacOS/Keylet"
@@ -21,7 +21,10 @@ cat > "$APP/Contents/Info.plist" <<'P'
 <key>LSUIElement</key><true/>
 </dict></plist>
 P
-codesign --force --sign - "$APP"
+# With a certificate of this name in your keychain, permissions survive rebuilds. Otherwise sign ad hoc.
+IDENTITY="Keylet Signing"
+security find-identity -p codesigning | grep "\"$IDENTITY\"" >/dev/null || { IDENTITY="-"; echo "No Keylet Signing certificate: permissions may reset."; }
+codesign --force --sign "$IDENTITY" "$APP"
 [ -f "$HOME/.config/keylet/config" ] || cp config.example "$HOME/.config/keylet/config"
 open "$APP"
 echo "Keylet is running (look for the ⌘ icon in the menu bar)."

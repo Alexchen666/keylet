@@ -53,6 +53,7 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     private let field = NSTextField()
     var aliases: [String: String] = [:]   // from the config
     var onCommand: ((Command) -> Void)?
+    var scrollStatus: () -> String = { "" }
     private let index = AppIndex()
     private let icons = Icons()
     private let rates = RateStore()
@@ -159,7 +160,7 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
             let h = heights[i - offset]
             y -= h
             let frame = NSRect(x: 8, y: y, width: Self.width - 16, height: h)
-            let row = RowView(frame: frame, text: Self.label(items[i]), lines: h > 34 ? 5 : 1, selected: i == selected) { [weak self] in
+            let row = RowView(frame: frame, text: label(items[i]), lines: h > 34 ? 5 : 1, selected: i == selected) { [weak self] in
                 self?.act(i)
             }
             icons.show(items[i], in: row.icon)
@@ -168,12 +169,12 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         rows.forEach { background.addSubview($0) }
     }
 
-    private static func label(_ item: PaletteItem) -> NSAttributedString {
+    private func label(_ item: PaletteItem) -> NSAttributedString {
         let size: CGFloat, text: String
         switch item {
         case .answer(let a): (size, text) = (16, a.text)
         case .app(let a): (size, text) = (16, a.title)
-        case .command(let c): (size, text) = (16, c.rawValue)
+        case .command(let c): (size, text) = (16, c == .mouseScrolling ? scrollStatus() : c.rawValue)
         case .definition(_, let t): (size, text) = (12, t)
         case .clip(let c): (size, text) = (14, c.text.prefix(200).split(whereSeparator: \.isWhitespace).joined(separator: " "))
         case .clipboardBlocked: (size, text) = (14, "Paused: allow Keylet to paste from other apps in Settings")

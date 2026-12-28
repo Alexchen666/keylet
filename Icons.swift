@@ -19,6 +19,7 @@ final class Icons {
             case .editConfig: view.image = symbol("gearshape")
             case .reloadConfig: view.image = symbol("arrow.clockwise")
             case .quit: view.image = symbol("power")
+            case .mouseScrolling: view.image = symbol("computermouse")
             }
         case .app(let app): showApp(app.path, in: view)
         case .definition: showApp("/System/Applications/Dictionary.app", in: view)

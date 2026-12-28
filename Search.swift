@@ -15,7 +15,7 @@ struct AppEntry: Equatable {
 
 /// Keylet's own actions, found by typing their names.
 enum Command: String, CaseIterable {
-    case editConfig = "Edit Config", reloadConfig = "Reload Config", quit = "Quit Keylet"
+    case editConfig = "Edit Config", reloadConfig = "Reload Config", quit = "Quit Keylet", mouseScrolling = "Mouse Scrolling"
 }
 
 enum PaletteItem: Equatable {

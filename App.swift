@@ -4,6 +4,8 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let configURL = URL(fileURLWithPath: NSHomeDirectory() + "/.config/keylet/config")
     private let clipboard = Clipboard()
+    private let scrollTap = ScrollTap()
+    private var scrolling = ScrollSettings()   // as read so far; applied once the whole config is
     private var palette: Palette?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -13,8 +15,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case .editConfig: self?.editConfig()
             case .reloadConfig: self?.reload()
             case .quit: NSApp.terminate(nil)
+            case .mouseScrolling: self?.openScrollSettings()
             }
         }
+        palette?.scrollStatus = { [weak self] in self?.scrollTap.status ?? "" }
 
         // Without an Edit menu, Cmd-V and friends do nothing in the palette.
         let main = NSMenu(), holder = NSMenuItem(), edit = NSMenu(title: "Edit")
@@ -41,6 +45,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSWorkspace.shared.open([configURL], withApplicationAt: URL(fileURLWithPath: "/System/Applications/TextEdit.app"), configuration: NSWorkspace.OpenConfiguration())
     }
 
+    /// Permission is granted in System Settings; everything else is in the config.
+    private func openScrollSettings() {
+        if scrollTap.settings.reverse, !AXIsProcessTrusted(),
+           let u = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+            NSWorkspace.shared.open(u)
+        } else {
+            editConfig()
+        }
+    }
+
     private func reload() {
         Hotkeys.clear()
         Converter.cities = Converter.builtInCities
@@ -49,12 +63,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             warn(["Can't read \(configURL.path)"]); return
         }
         clipboard.limits = ClipLimits()   // only once the file is read, so a missing one can't trim the history
+        scrolling = ScrollSettings()
         var problems: [String] = []
         for (i, rawLine) in text.components(separatedBy: .newlines).enumerated() {
             let line = rawLine.trimmingCharacters(in: .whitespaces)
             if line.isEmpty || line.hasPrefix("#") { continue }
             if let e = handle(line) { problems.append("Line \(i + 1): \(e)") }
         }
+        scrollTap.apply(scrolling)
         if !problems.isEmpty { warn(problems) }
     }
 
@@ -79,6 +95,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             palette?.aliases[Search.fold(key)] = url.path
             return nil
         case "history": return clipboard.limits.set(key, to: value)
+        case "scroll": return scrolling.set(key, to: value)
         case "window":
             guard Layout.frame(value, in: .zero) != nil else { return "no layout called \(value)" }
             return hotkey(key) { Windows.apply(value) }

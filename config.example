@@ -29,5 +29,9 @@ window fn+ctrl+f = fill
 window fn+ctrl+c = center
 window fn+ctrl+r = reasonable
 
+# Reverse the mouse wheel but not the trackpad. horizontal does the same sideways, if reverse is on.
+scroll reverse = off
+scroll horizontal = off
+
 # Extra cities for time conversion
 city leeds = Europe/London

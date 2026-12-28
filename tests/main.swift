@@ -183,5 +183,38 @@ check("fetched 25 hours ago", Rates.isDue(last: winter - 25 * 3600, now: winter)
 check("palette shows currency", Search.items("100 usd", apps: sample, rates: rates), [.answer(Answer(text: "100 USD = 3200.00 TWD (rate from 2026-12-27)", copy: "3200.00", kind: .currency))])
 check("5 cup is cups, not Cuban pesos", Search.items("5 cup", apps: sample, rates: rates), [.answer(Answer(text: "1182.94 ml", copy: "1182.94"))])
 
+// MARK: mouse scrolling
+// (continuous, phase, momentum) as logged from an MX Master 3S and a built-in trackpad
+check("a wheel is a mouse", Scroll.isMouse(continuous: 0, phase: 0, momentum: 0), true)
+check("smooth scrolling without phases is a mouse", Scroll.isMouse(continuous: 1, phase: 0, momentum: 0), true)
+for (phase, momentum) in [(128, 0), (1, 0), (2, 0), (4, 0), (8, 0), (0, 1), (0, 2), (0, 3)] as [(Int64, Int64)] {
+    check("trackpad phase \(phase), momentum \(momentum)", Scroll.isMouse(continuous: 1, phase: phase, momentum: momentum), false)
+}
+
+let vertical: [CGEventField] = [.scrollWheelEventDeltaAxis1, .scrollWheelEventPointDeltaAxis1, .scrollWheelEventFixedPtDeltaAxis1]
+let sideways: [CGEventField] = [.scrollWheelEventDeltaAxis2, .scrollWheelEventPointDeltaAxis2, .scrollWheelEventFixedPtDeltaAxis2]
+/// A real event with the deltas logged from the mouse: line, point, fixed-point.
+func scrolled(_ change: (CGEvent) -> Void) -> [[Double]] {
+    let e = CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 2, wheel1: 0, wheel2: 0, wheel3: 0)!
+    for axis in [vertical, sideways] { for (f, v) in zip(axis, [-9, -95, -9.5]) { e.setDoubleValueField(f, value: v) } }
+    change(e)
+    return [vertical, sideways].map { $0.map { e.getDoubleValueField($0) } }
+}
+check("the test event holds what we set", scrolled { _ in }, [[-9, -95, -9.5], [-9, -95, -9.5]])
+check("all three vertical deltas flip, horizontal stays", scrolled { Scroll.reverse($0, horizontal: false) }, [[9, 95, 9.5], [-9, -95, -9.5]])
+check("horizontal flips too when asked", scrolled { Scroll.reverse($0, horizontal: true) }, [[9, 95, 9.5], [9, 95, 9.5]])
+
+var scrolling = ScrollSettings()
+check("off by default", scrolling, ScrollSettings(reverse: false, horizontal: false))
+check("turn on", scrolling.set("reverse", to: "on"), nil)
+check("only vertical", scrolling, ScrollSettings(reverse: true, horizontal: false))
+_ = scrolling.set("horizontal", to: "on")
+check("horizontal too", scrolling, ScrollSettings(reverse: true, horizontal: true))
+_ = scrolling.set("reverse", to: "off")
+check("turn off", scrolling.reverse, false)
+check("must be on or off", scrolling.set("reverse", to: "yes"), "scroll reverse must be on or off")
+check("unknown scroll setting", scrolling.set("speed", to: "on"), "no scroll setting called speed")
+check("its state is found in the palette", typed("scroll"), [.command(.mouseScrolling)])
+
 print("\(count - failures)/\(count) passed")
 exit(failures == 0 ? 0 : 1)

@@ -1,10 +1,9 @@
 import AppKit
 
-/// Installed apps and how often each was opened from the palette. Disk work stays off the main thread.
+/// Installed apps. Disk work stays off the main thread.
 @MainActor
 final class AppIndex {
     private(set) var apps: [AppEntry] = []
-    private(set) var uses = UserDefaults.standard.dictionary(forKey: "uses") as? [String: Int] ?? [:]
     private var scanning = false
 
     func refresh() {
@@ -14,12 +13,6 @@ final class AppIndex {
             let found = AppIndex.scan()
             DispatchQueue.main.async { self.apps = found; self.scanning = false }
         }
-    }
-
-    func open(_ app: AppEntry) {
-        uses[app.path, default: 0] += 1
-        UserDefaults.standard.set(uses, forKey: "uses")
-        Apps.open(URL(fileURLWithPath: app.path))
     }
 
     nonisolated private static func scan() -> [AppEntry] {

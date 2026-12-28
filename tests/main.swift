@@ -26,9 +26,7 @@ func entry(_ title: String, _ others: String...) -> AppEntry {
 }
 let sample = [entry("Messages", "訊息", "信息"), entry("Notes", "備忘錄", "备忘录"), entry("Safari"), entry("System Settings", "系統設定"),
               entry("Visual Studio Code"), entry("Voice Notes Pro"), entry("Pokémon"), entry("Keynote")]
-func find(_ q: String, _ uses: [String: Int] = [:]) -> [String] {
-    Search.apps(q, in: sample, uses: Dictionary(uniqueKeysWithValues: uses.map { ("/Applications/\($0.key).app", $0.value) })).map { $0.title }
-}
+func find(_ q: String) -> [String] { Search.apps(q, in: sample).map { $0.title } }
 check("prefix, ignoring case", find("SAF"), ["Safari"])
 check("traditional Chinese name", find("備忘"), ["Notes"])
 check("simplified Chinese name", find("备忘"), ["Notes"])
@@ -39,27 +37,24 @@ check("accents are ignored", find("pokemon"), ["Pokémon"])
 check("start of a word beats mid-word", find("sa"), ["Safari", "Messages"])
 check("no match", find("zzz"), [])
 check("blank query", find("  "), [])
-check("ties are alphabetical", find("note"), ["Notes", "Voice Notes Pro", "Keynote"])
-check("most-used first among equal matches", find("note", ["Voice Notes Pro": 3]), ["Voice Notes Pro", "Notes", "Keynote"])
-check("exact name beats most-used", find("notes", ["Voice Notes Pro": 99]), ["Notes", "Voice Notes Pro"])
+check("a start-of-name match, then alphabetical", find("note"), ["Notes", "Voice Notes Pro", "Keynote"])
 let trucks = [entry("American Truck Simulator"), entry("Safari")]
-check("start of the name breaks ties", Search.apps("s", in: trucks, uses: [:]).map { $0.title }, ["Safari", "American Truck Simulator"])
-check("but most-used still wins", Search.apps("s", in: trucks, uses: ["/Applications/American Truck Simulator.app": 1]).first?.title, "American Truck Simulator")
-check("result limit", Search.apps("s", in: sample, uses: [:], limit: 2).count, 2)
+check("start of the name breaks ties", Search.apps("s", in: trucks).map { $0.title }, ["Safari", "American Truck Simulator"])
+check("result limit", Search.apps("s", in: sample, limit: 2).count, 2)
 
 func alias(_ q: String, limit: Int = 5) -> [String] {
-    Search.apps(q, in: sample, uses: ["/Applications/Safari.app": 9], aliases: ["s": "/Applications/Keynote.app", "x": "/Applications/Gone.app"], limit: limit).map { $0.title }
+    Search.apps(q, in: sample, aliases: ["s": "/Applications/Keynote.app", "x": "/Applications/Gone.app"], limit: limit).map { $0.title }
 }
-check("an alias comes first, even with no match and less use", Array(alias("S").prefix(2)), ["Keynote", "Safari"])
+check("an alias comes first, even with no match", Array(alias("S").prefix(2)), ["Keynote", "Safari"])
 check("an alias counts towards the limit", alias("s", limit: 2), ["Keynote", "Safari"])
-check("an aliased app is listed once", Search.apps("k", in: sample, uses: [:], aliases: ["k": "/Applications/Keynote.app"]).filter { $0.title == "Keynote" }.count, 1)
+check("an aliased app is listed once", Search.apps("k", in: sample, aliases: ["k": "/Applications/Keynote.app"]).filter { $0.title == "Keynote" }.count, 1)
 check("an alias must match in full", alias("sa").first, "Safari")
 check("an alias to a missing app is skipped", alias("x"), [])
 
 // MARK: what the palette shows
-check("the palette uses aliases", Search.items("s", apps: sample, uses: [:], aliases: ["s": "/Applications/Keynote.app"]).first, .app(sample[7]))
-check("a conversion shows only answers", Search.items("5 mi", apps: sample, uses: [:]), [.answer(Answer(text: "8.04672 km", copy: "8.04672"))])
-check("other text shows apps", Search.items("saf", apps: sample, uses: [:]), [.app(sample[2])])
+check("the palette uses aliases", Search.items("s", apps: sample, aliases: ["s": "/Applications/Keynote.app"]).first, .app(sample[7]))
+check("a conversion shows only answers", Search.items("5 mi", apps: sample), [.answer(Answer(text: "8.04672 km", copy: "8.04672"))])
+check("other text shows apps", Search.items("saf", apps: sample), [.app(sample[2])])
 check("text wants a definition", Search.wantsDefinition("saf", items: [.app(sample[2])]), true)
 check("a conversion doesn't", Search.wantsDefinition("5 mi", items: [.answer(Answer(text: "", copy: ""))]), false)
 check("blank text doesn't", Search.wantsDefinition(" ", items: []), false)
@@ -148,7 +143,7 @@ ClipFile.clear(in: dir)
 check("clear removes the file", FileManager.default.fileExists(atPath: file), false)
 try? FileManager.default.removeItem(at: dir)
 
-func typed(_ q: String, _ apps: [AppEntry] = sample) -> [PaletteItem] { Search.items(q, apps: apps, uses: [:]) }
+func typed(_ q: String, _ apps: [AppEntry] = sample) -> [PaletteItem] { Search.items(q, apps: apps) }
 check("commands are found by name", ["edit", "reload config", "quit"].map { typed($0).first }, [.command(.editConfig), .command(.reloadConfig), .command(.quit)])
 check("or by a later word", typed("config"), [.command(.editConfig), .command(.reloadConfig)])
 check("one letter shows only apps", typed("q"), [])
@@ -185,8 +180,8 @@ check("empty data is rejected", Rates(Data("[]".utf8)) == nil, true)
 check("never fetched", Rates.isDue(last: nil, now: winter), true)
 check("fetched 23 hours ago", Rates.isDue(last: winter - 23 * 3600, now: winter), false)
 check("fetched 25 hours ago", Rates.isDue(last: winter - 25 * 3600, now: winter), true)
-check("palette shows currency", Search.items("100 usd", apps: sample, uses: [:], rates: rates), [.answer(Answer(text: "100 USD = 3200.00 TWD (rate from 2026-12-27)", copy: "3200.00", kind: .currency))])
-check("5 cup is cups, not Cuban pesos", Search.items("5 cup", apps: sample, uses: [:], rates: rates), [.answer(Answer(text: "1182.94 ml", copy: "1182.94"))])
+check("palette shows currency", Search.items("100 usd", apps: sample, rates: rates), [.answer(Answer(text: "100 USD = 3200.00 TWD (rate from 2026-12-27)", copy: "3200.00", kind: .currency))])
+check("5 cup is cups, not Cuban pesos", Search.items("5 cup", apps: sample, rates: rates), [.answer(Answer(text: "1182.94 ml", copy: "1182.94"))])
 
 print("\(count - failures)/\(count) passed")
 exit(failures == 0 ? 0 : 1)

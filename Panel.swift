@@ -129,7 +129,7 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
             render()
             return
         }
-        items = Search.items(query, apps: index.apps, uses: index.uses, aliases: aliases, rates: rates.rates)
+        items = Search.items(query, apps: index.apps, aliases: aliases, rates: rates.rates)
         render()
         guard Search.wantsDefinition(query, items: items) else { return }
         let word = query.trimmingCharacters(in: .whitespaces)
@@ -187,7 +187,7 @@ final class Palette: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         close()
         switch item {
         case .answer(let a): Clipboard.copy(a.copy)
-        case .app(let app): index.open(app)
+        case .app(let app): Apps.open(URL(fileURLWithPath: app.path))
         case .command(let c): onCommand?(c)
         case .definition(let word, _): Definitions.open(word)
         case .clip(let clip): Clipboard.paste(clip.text)

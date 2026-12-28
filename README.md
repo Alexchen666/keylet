@@ -72,9 +72,7 @@ Without the `history` lines, Keylet keeps 200 items for 30 days.
 - Clipboard history is stored **unencrypted** in `~/Library/Application Support/Keylet/`, readable only by your user account and excluded from Time Machine.
 - Items that password managers mark as concealed or transient are never saved.
 - `ctrl+shift+x` in clipboard history deletes the history and its file.
-- To rank results, Keylet counts how often you open each app from the palette. The counts stay on your Mac, in
-  `~/Library/Preferences/local.keylet.plist`. To delete them, quit Keylet and run `defaults delete local.keylet`.
-- What you type in the palette is never stored.
+- What you type in the palette, and which apps you open, is never stored.
 
 ## Tests
 

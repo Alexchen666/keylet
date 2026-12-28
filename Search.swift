@@ -29,7 +29,7 @@ enum PaletteItem: Equatable {
 
 enum Search {
     /// What can be shown at once. Definitions are looked up separately, off the main thread.
-    static func items(_ query: String, apps list: [AppEntry], uses: [String: Int], aliases: [String: String] = [:], rates: Rates? = nil) -> [PaletteItem] {
+    static func items(_ query: String, apps list: [AppEntry], aliases: [String: String] = [:], rates: Rates? = nil) -> [PaletteItem] {
         var answers = Converter.answers(query)
         if answers.isEmpty, let a = rates?.answer(query) { answers = [a] }
         if !answers.isEmpty { return answers.map { .answer($0) } }
@@ -37,7 +37,7 @@ enum Search {
         let q = fold(query)
         let commands = Command.allCases.map { AppEntry(path: $0.rawValue, title: $0.rawValue, names: [$0.rawValue]) }
             .filter { q.count > 1 && score(q, $0.keys[0]) >= 3 }
-        return apps(query, in: list + commands, uses: uses, aliases: aliases).map { entry in
+        return apps(query, in: list + commands, aliases: aliases).map { entry in
             Command(rawValue: entry.path).map { .command($0) } ?? .app(entry)
         }
     }
@@ -47,18 +47,17 @@ enum Search {
         return !fold(query).isEmpty
     }
 
-    /// Order: the app with exactly this alias (folded alias -> path), best kind of match, most used,
+    /// Order: the app with exactly this alias (folded alias -> path), best kind of match,
     /// names starting with the query, alphabetical.
-    static func apps(_ query: String, in apps: [AppEntry], uses: [String: Int], aliases: [String: String] = [:], limit: Int = 5) -> [AppEntry] {
+    static func apps(_ query: String, in apps: [AppEntry], aliases: [String: String] = [:], limit: Int = 5) -> [AppEntry] {
         let q = fold(query)
         if q.isEmpty { return [] }
         let ranked = apps.map { app in
-            (app: app, score: app.keys.map { score(q, $0) }.max() ?? 0, uses: uses[app.path] ?? 0, leads: app.keys.contains { $0.hasPrefix(q) })
+            (app: app, score: app.keys.map { score(q, $0) }.max() ?? 0, leads: app.keys.contains { $0.hasPrefix(q) })
         }
             .filter { $0.score > 0 }
             .sorted { a, b in
                 if a.score != b.score { return a.score > b.score }
-                if a.uses != b.uses { return a.uses > b.uses }
                 if a.leads != b.leads { return a.leads }
                 return a.app.title.localizedStandardCompare(b.app.title) == .orderedAscending
             }

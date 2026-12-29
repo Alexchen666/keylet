@@ -1,13 +1,13 @@
 import AppKit
 
-/// Reverses the mouse wheel with an event tap that sees scroll events only, never keys or clicks.
+/// Reverses the mouse wheel and lifts slow notches with an event tap that sees scroll events only, never keys or clicks.
 @MainActor
 final class ScrollTap {
     /// What the callback needs. The tap's thread keeps it alive for as long as the tap can fire.
     private final class Context: @unchecked Sendable {
-        let horizontal: Bool
+        let settings: ScrollSettings
         var port: CFMachPort?   // set before the thread starts, then never changed
-        init(horizontal: Bool) { self.horizontal = horizontal }
+        init(_ settings: ScrollSettings) { self.settings = settings }
     }
 
     private(set) var settings = ScrollSettings()
@@ -21,10 +21,13 @@ final class ScrollTap {
     }
 
     var status: String {
-        if !settings.reverse { return "Mouse scrolling: normal" }
-        if !AXIsProcessTrusted() { return "Mouse scrolling: not reversed, needs Accessibility" }
-        if port == nil { return "Mouse scrolling: not reversed, macOS refused" }
-        return "Mouse scrolling: reversed" + (settings.horizontal ? ", horizontal too" : "")
+        if !settings.active { return "Mouse scrolling: normal" }
+        if !AXIsProcessTrusted() { return "Mouse scrolling: unchanged, needs Accessibility" }
+        if port == nil { return "Mouse scrolling: unchanged, macOS refused" }
+        var parts: [String] = []
+        if settings.reverse { parts.append("reversed" + (settings.horizontal ? ", horizontal too" : "")) }
+        if settings.minimum > 0 { parts.append("minimum \(String(format: "%g", settings.minimum))") }
+        return "Mouse scrolling: " + parts.joined(separator: ", ")
     }
 
     func apply(_ new: ScrollSettings) {
@@ -32,7 +35,7 @@ final class ScrollTap {
         settings = new
         timer?.invalidate()
         timer = nil
-        guard new.reverse else { return }
+        guard new.active else { return }
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
         check()
         // Notices permission being granted or revoked, and a tap that macOS has switched off.
@@ -43,7 +46,7 @@ final class ScrollTap {
     }
 
     private func check() {
-        guard settings.reverse, AXIsProcessTrusted() else { stop(); return }
+        guard settings.active, AXIsProcessTrusted() else { stop(); return }
         if let p = port, CFMachPortIsValid(p), CGEvent.tapIsEnabled(tap: p) { return }
         stop()
         start()
@@ -57,7 +60,7 @@ final class ScrollTap {
     }
 
     private func start() {
-        let context = Context(horizontal: settings.horizontal)
+        let context = Context(settings)
         guard let p = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
                                         eventsOfInterest: 1 << CGEventType.scrollWheel.rawValue, callback: ScrollTap.callback,
                                         userInfo: Unmanaged.passUnretained(context).toOpaque()) else { return }
@@ -82,7 +85,8 @@ final class ScrollTap {
             if Scroll.isMouse(continuous: event.getIntegerValueField(.scrollWheelEventIsContinuous),
                               phase: event.getIntegerValueField(.scrollWheelEventScrollPhase),
                               momentum: event.getIntegerValueField(.scrollWheelEventMomentumPhase)) {
-                Scroll.reverse(event, horizontal: context.horizontal)
+                if context.settings.reverse { Scroll.reverse(event, horizontal: context.settings.horizontal) }
+                Scroll.raise(event, to: context.settings.minimum)
             }
         } else if let p = context.port, AXIsProcessTrusted() {   // macOS switched us off; stay off if permission is gone
             CGEvent.tapEnable(tap: p, enable: true)

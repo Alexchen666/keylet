@@ -20,7 +20,7 @@ Written in Swift with Apple frameworks only. No dependencies, no telemetry.
 
 **Window hotkeys** (`fn+ctrl+` arrows, `1`-`4`, `f`, `c`, `r`): halves, corners, fill, centre, and a reasonable size.
 
-**Mouse scrolling**: reverses a mouse wheel while the trackpad keeps its direction. Off by default; type `mouse scrolling` to see its state.
+**Mouse scrolling**: reverses a mouse wheel while the trackpad keeps its direction, and can set a minimum distance for slow wheel notches. Both are off by default; type `mouse scrolling` to see its state.
 
 **App hotkeys**: press to show an app, press again to hide it.
 
@@ -41,7 +41,7 @@ If Spotlight uses `cmd+space`, turn that shortcut off in System Settings > Keybo
 
 ### Permissions
 
-- **Accessibility**: to move windows, paste and reverse mouse scrolling. Without it, choosing a clipboard item only copies it.
+- **Accessibility**: to move windows, paste and change mouse scrolling. Without it, choosing a clipboard item only copies it.
 - **Pasting from other apps**: macOS may ask about this. Clipboard history needs it to be always allowed.
 
 ### Keep permissions after a rebuild
@@ -63,6 +63,7 @@ history items = 100
 history days = 7
 scroll reverse = on
 scroll horizontal = off
+scroll minimum = 1
 window fn+ctrl+left = left
 city leeds = Europe/London
 ```
@@ -76,7 +77,7 @@ Without the `history` lines, Keylet keeps 200 items for 30 days.
 - Clipboard history is stored **unencrypted** in `~/Library/Application Support/Keylet/`, readable only by your user account and excluded from Time Machine.
 - Items that password managers mark as concealed or transient are never saved.
 - `ctrl+shift+x` in clipboard history deletes the history and its file.
-- To reverse the mouse wheel, Keylet receives scroll events only, never keys or clicks, and keeps nothing.
+- To change mouse scrolling, Keylet receives scroll events only, never keys or clicks, and keeps nothing.
 - What you type in the palette, and which apps you open, is never stored.
 
 ## Tests

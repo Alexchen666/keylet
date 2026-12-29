@@ -47,7 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Permission is granted in System Settings; everything else is in the config.
     private func openScrollSettings() {
-        if scrollTap.settings.reverse, !AXIsProcessTrusted(),
+        if scrollTap.settings.active, !AXIsProcessTrusted(),
            let u = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
             NSWorkspace.shared.open(u)
         } else {

@@ -194,15 +194,26 @@ for (phase, momentum) in [(128, 0), (1, 0), (2, 0), (4, 0), (8, 0), (0, 1), (0, 
 let vertical: [CGEventField] = [.scrollWheelEventDeltaAxis1, .scrollWheelEventPointDeltaAxis1, .scrollWheelEventFixedPtDeltaAxis1]
 let sideways: [CGEventField] = [.scrollWheelEventDeltaAxis2, .scrollWheelEventPointDeltaAxis2, .scrollWheelEventFixedPtDeltaAxis2]
 /// A real event with the deltas logged from the mouse: line, point, fixed-point.
-func scrolled(_ change: (CGEvent) -> Void) -> [[Double]] {
+func scrolled(_ deltas: [Double] = [-9, -95, -9.5], continuous: Int64 = 0, _ change: (CGEvent) -> Void) -> [[Double]] {
     let e = CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 2, wheel1: 0, wheel2: 0, wheel3: 0)!
-    for axis in [vertical, sideways] { for (f, v) in zip(axis, [-9, -95, -9.5]) { e.setDoubleValueField(f, value: v) } }
+    for axis in [vertical, sideways] { for (f, v) in zip(axis, deltas) { e.setDoubleValueField(f, value: v) } }
+    e.setIntegerValueField(.scrollWheelEventIsContinuous, value: continuous)
     change(e)
     return [vertical, sideways].map { $0.map { e.getDoubleValueField($0) } }
 }
 check("the test event holds what we set", scrolled { _ in }, [[-9, -95, -9.5], [-9, -95, -9.5]])
 check("all three vertical deltas flip, horizontal stays", scrolled { Scroll.reverse($0, horizontal: false) }, [[9, 95, 9.5], [-9, -95, -9.5]])
 check("horizontal flips too when asked", scrolled { Scroll.reverse($0, horizontal: true) }, [[9, 95, 9.5], [9, 95, 9.5]])
+
+// 0.125 and 0.5 because the fixed-point field holds them exactly
+check("a slow notch rises to the minimum, horizontal stays", scrolled([0, 1, 0.125]) { Scroll.raise($0, to: 1) }, [[1, 10, 1], [0, 1, 0.125]])
+check("a slow notch keeps its direction", scrolled([-1, -1, -0.125]) { Scroll.raise($0, to: 2.5) }[0], [-2, -25, -2.5])
+check("a minimum under one line", scrolled([1, 1, 0.125]) { Scroll.raise($0, to: 0.5) }[0], [1, 5, 0.5])
+check("a fast notch is unchanged", scrolled { Scroll.raise($0, to: 3) }[0], [-9, -95, -9.5])
+check("no minimum, no change", scrolled([0, 1, 0.125]) { Scroll.raise($0, to: 0) }[0], [0, 1, 0.125])
+check("no movement stays still", scrolled([0, 0, 0]) { Scroll.raise($0, to: 1) }[0], [0, 0, 0])
+check("smooth scrolling is not raised", scrolled([0, 1, 0.125], continuous: 1) { Scroll.raise($0, to: 1) }[0], [0, 1, 0.125])
+check("reversed and raised", scrolled([0, 1, 0.125]) { Scroll.reverse($0, horizontal: false); Scroll.raise($0, to: 1) }[0], [-1, -10, -1])
 
 var scrolling = ScrollSettings()
 check("off by default", scrolling, ScrollSettings(reverse: false, horizontal: false))
@@ -214,6 +225,16 @@ _ = scrolling.set("reverse", to: "off")
 check("turn off", scrolling.reverse, false)
 check("must be on or off", scrolling.set("reverse", to: "yes"), "scroll reverse must be on or off")
 check("unknown scroll setting", scrolling.set("speed", to: "on"), "no scroll setting called speed")
+check("nothing to do", scrolling.active, false)
+check("set a minimum", scrolling.set("minimum", to: "1.5"), nil)
+check("minimum is kept", scrolling.minimum, 1.5)
+check("a minimum works without reverse", scrolling.active, true)
+for bad in ["-1", "11", "on", "nan", ""] {
+    check("minimum \(bad)", scrolling.set("minimum", to: bad), "scroll minimum must be a number from 0 to 10")
+}
+check("a bad minimum changes nothing", scrolling.minimum, 1.5)
+_ = scrolling.set("minimum", to: "0")
+check("0 turns the minimum off", scrolling.active, false)
 check("its state is found in the palette", typed("scroll"), [.command(.mouseScrolling)])
 
 print("\(count - failures)/\(count) passed")

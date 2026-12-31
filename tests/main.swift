@@ -257,6 +257,11 @@ for q in ["", "5", "-5", "15%", "pi", "log", "(5)", "5+", "(1+2", "1+2)", "sqrt 
 check("deep brackets don't crash", calc(String(repeating: "(", count: 100_000) + "1+1"), nil)
 check("nor do many minus signs", calc(String(repeating: "-", count: 100_000) + "1"), nil)
 check("a long sum still works", calc(Array(repeating: "1", count: 5000).joined(separator: "+")), "5000")
+check("palette shows a sum", Search.items("2+3", apps: sample, rates: rates), [.answer(Answer(text: "= 5", copy: "5", kind: .sum))])
+check("a sum wants no definition", Search.wantsDefinition("2+3", items: Search.items("2+3", apps: sample)), false)
+check("units come before sums", Search.items("5 mi", apps: sample).first, .answer(Answer(text: "8.04672 km", copy: "8.04672")))
+let named = [entry("7-Zip"), entry("Pi"), entry("Logger")]
+for (q, i) in [("7-zip", 0), ("pi", 1), ("log", 2)] { check("\(q) still finds its app", typed(q, named).first, .app(named[i])) }
 
 print("\(count - failures)/\(count) passed")
 exit(failures == 0 ? 0 : 1)

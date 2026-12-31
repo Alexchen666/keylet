@@ -2,7 +2,7 @@ import Foundation
 
 /// Pure conversion logic: no UI, no network.
 struct Answer: Equatable {
-    enum Kind { case unit, time, currency }
+    enum Kind { case unit, time, currency, sum }
     let text: String, copy: String
     var kind = Kind.unit
 }

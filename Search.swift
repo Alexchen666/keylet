@@ -31,7 +31,7 @@ enum Search {
     /// What can be shown at once. Definitions are looked up separately, off the main thread.
     static func items(_ query: String, apps list: [AppEntry], aliases: [String: String] = [:], rates: Rates? = nil) -> [PaletteItem] {
         var answers = Converter.answers(query)
-        if answers.isEmpty, let a = rates?.answer(query) { answers = [a] }
+        if answers.isEmpty, let a = rates?.answer(query) ?? Calculator.answer(query) { answers = [a] }
         if !answers.isEmpty { return answers.map { .answer($0) } }
         // Commands need two letters and a clear match, so they stay out of the way of apps.
         let q = fold(query)

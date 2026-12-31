@@ -14,6 +14,7 @@ Written in Swift with Apple frameworks only. No dependencies, no telemetry.
 | `5 mi`, `5 kg to lb`, `10 坪` | Unit conversion |
 | `11:00 edinburgh`, `9am sf to taipei` | Time zone conversion |
 | `100 usd`, `50 eur gbp` | Currency conversion, to TWD unless you name another |
+| `(1200 + 350) * 1.05`, `200 + 10%`, `sqrt(16)`, `sin(30°)` | A calculator. Angles are in radians unless you add `°`. |
 | `edit config`, `reload config`, `quit keylet` | Keylet's own commands |
 
 **Clipboard history** (`ctrl+cmd+v`): the latest 100 text items from the last 7 days, both adjustable. Type to filter; Return pastes; `ctrl+x` deletes the selected item, and `ctrl+shift+x` clears everything.
@@ -86,7 +87,7 @@ Without the `history` lines, Keylet keeps 200 items for 30 days.
 ./test.sh
 ```
 
-This covers parsing, search ranking, clipboard history, currency, window geometry and the mouse scrolling rules. The interface is tested by hand.
+This covers parsing, search ranking, clipboard history, currency, the calculator, window geometry and the mouse scrolling rules. The interface is tested by hand.
 
 ## Licence
 

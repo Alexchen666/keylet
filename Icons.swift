@@ -13,6 +13,7 @@ final class Icons {
             case .unit: view.image = symbol("ruler")
             case .time: view.image = symbol("clock")
             case .currency: view.image = symbol("dollarsign.circle")
+            case .sum: view.image = symbol("equal.circle")
             }
         case .command(let c):
             switch c {

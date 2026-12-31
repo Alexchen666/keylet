@@ -13,6 +13,10 @@ enum Calculator {
         return v
     }
 
+    static func answer(_ query: String) -> Answer? {
+        value(query).map(format).map { Answer(text: "= \($0)", copy: $0, kind: .sum) }
+    }
+
     /// Up to 15 significant digits; very large and very small numbers use an exponent.
     static func format(_ v: Double) -> String {
         if v == 0 { return "0" }   // also -0

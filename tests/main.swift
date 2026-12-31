@@ -237,5 +237,26 @@ _ = scrolling.set("minimum", to: "0")
 check("0 turns the minimum off", scrolling.active, false)
 check("its state is found in the palette", typed("scroll"), [.command(.mouseScrolling)])
 
+// MARK: calculator
+func calc(_ q: String) -> String? { Calculator.value(q).map(Calculator.format) }
+for (q, want) in [
+    ("(1200 + 350) * 1.05", "1627.5"), ("1,200+1", "1201"), ("6 × 7 ÷ 2", "21"), ("5/2", "2.5"), (".5+1", "1.5"),
+    ("2+3*4", "14"), ("10-3-2", "5"), ("-2^2", "-4"), ("2^3^2", "512"), ("2^-1", "0.5"), ("3--2", "5"),
+    ("15% * 80", "12"), ("200 + 10%", "220"), ("200 - 10%", "180"), ("100 + 10% * 2", "100.2"),
+    ("sqrt(16)", "4"), ("SQRT(16)+1", "5"), ("cbrt(27)", "3"), ("log(1000)", "3"), ("log2(8)", "3"), ("ln(e)", "1"), ("exp(0)", "1"),
+    ("sin(30°)", "0.5"), ("cos(60°)", "0.5"), ("tan(45°)", "1"), ("sin(pi)", "0"), ("sin(180°)", "0"), ("cos(90°)", "0"),
+    ("asin(1)*2", "3.14159265358979"), ("acos(1)", "0"), ("atan(0)", "0"), ("2*π", "6.28318530717959"),
+    ("abs(-3)", "3"), ("round(2.5)", "3"), ("floor(-1.5)", "-2"), ("ceil(1.2)", "2"),
+    ("0.1+0.2", "0.3"), ("123456.78 + 1", "123457.78"), ("1234.1 - 1234", "0.1"), ("1/100000", "0.00001"), ("0*-1", "0"),
+    ("2^100", "1.26765060022823e+30"), ("（1＋2）×3", "9"), ("5 − 3", "2"), ("5+3=", "8"),
+] { check("calculate \(q)", calc(q), want) }
+for q in ["", "5", "-5", "15%", "pi", "log", "(5)", "5+", "(1+2", "1+2)", "sqrt 16", "sqrt()", "2pi", "1/0", "sqrt(-1)", "log(0)",
+          "tan(90°)", "asin(2)", "10^999", "1.2.3+1", "1,5 + 1", "foo(2)", "5 % 3", "7-zip"] {
+    check("no answer for '\(q)'", calc(q), nil)
+}
+check("deep brackets don't crash", calc(String(repeating: "(", count: 100_000) + "1+1"), nil)
+check("nor do many minus signs", calc(String(repeating: "-", count: 100_000) + "1"), nil)
+check("a long sum still works", calc(Array(repeating: "1", count: 5000).joined(separator: "+")), "5000")
+
 print("\(count - failures)/\(count) passed")
 exit(failures == 0 ? 0 : 1)

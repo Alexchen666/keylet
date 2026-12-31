@@ -36,18 +36,24 @@ enum Calculator {
         "sin": { clean(sin($0), $0) }, "cos": { clean(cos($0), $0) },
         "tan": { clean(cos($0), $0) == 0 ? .nan : clean(tan($0), $0) },
         "asin": { asin($0) }, "acos": { acos($0) }, "atan": { atan($0) },
-        "abs": { abs($0) }, "round": { $0.rounded() }, "floor": { floor($0) }, "ceil": { ceil($0) },
+        "abs": { abs($0) }, "round": { tidy($0).rounded() }, "floor": { floor(tidy($0)) }, "ceil": { ceil(tidy($0)) },
     ]
+
+    /// 1.1 * 100 is really 110.00000000000001; cutting it to the 15 digits we show keeps ceil from giving 111.
+    private static func tidy(_ v: Double) -> Double {
+        abs(v) < 1e15 ? Double(String(format: "%.15g", v)) ?? v : v
+    }
 
     /// sin(pi) comes out as 1.2e-16 because pi itself is rounded; such leftovers become 0.
     private static func clean(_ result: Double, _ x: Double) -> Double {
         abs(x) >= 1 && abs(result) < 1e-15 * abs(x) ? 0 : result
     }
 
-    /// Rounds a + b to 15 digits of the larger one, so 1234.1 - 1234 is 0.1.
+    /// Rounds a + b to 15 digits of the larger one, so 1234.1 - 1234 is 0.1. Whole numbers up to 2^53 are already exact.
     private static func add(_ a: Double, _ b: Double) -> Double {
         let r = a + b, larger = max(abs(a), abs(b))
         guard larger > 0, larger.isFinite else { return r }
+        if larger <= 0x1p53, a == a.rounded(), b == b.rounded() { return r }
         let places = 14 - floor(log10(larger))
         let scale = pow(10, abs(places))
         let rounded = places >= 0 ? (r * scale).rounded() / scale : (r / scale).rounded() * scale

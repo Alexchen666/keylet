@@ -262,6 +262,13 @@ check("a sum wants no definition", Search.wantsDefinition("2+3", items: Search.i
 check("units come before sums", Search.items("5 mi", apps: sample).first, .answer(Answer(text: "8.04672 km", copy: "8.04672")))
 let named = [entry("7-Zip"), entry("Pi"), entry("Logger")]
 for (q, i) in [("7-zip", 0), ("pi", 1), ("log", 2)] { check("\(q) still finds its app", typed(q, named).first, .app(named[i])) }
+for (q, want) in [("ceil(1.1*100)", "110"), ("floor(4.35*100)", "435"), ("floor(1000^(1/3))", "10"), ("round(1.005*100)/100", "1.01"),
+                  ("floor(9007199254740991)", "9.00719925474099e+15"), ("floor(2.999)", "2")] {
+    check("rounding ignores binary noise: \(q)", calc(q), want)
+}
+for (q, want) in [("1735689600123457-1735689600123450", "7"), ("9007199254740991-9007199254740990", "1"), ("0.1*3-0.3", "0")] {
+    check("subtracting keeps whole numbers exact: \(q)", calc(q), want)
+}
 
 print("\(count - failures)/\(count) passed")
 exit(failures == 0 ? 0 : 1)
